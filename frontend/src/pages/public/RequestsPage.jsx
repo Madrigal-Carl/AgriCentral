@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
 import { Plus } from "lucide-react";
 import {
   PageHeader,
@@ -47,6 +48,8 @@ export function RequestsPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("requests");
   const limit = 10;
 
   const [modal, setModal] = useState(null);
@@ -65,11 +68,12 @@ export function RequestsPage() {
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setPage(1);
-  }, [search, status]);
+  }, [search, status, archived]);
 
   const { data, isLoading } = useRequests({
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     search: search || undefined,
     status: status || undefined,
   });
@@ -138,6 +142,7 @@ export function RequestsPage() {
           ) : null
         }
       />
+      {restore.modal}
       <DataTable
         loading={isLoading}
         data={rows}
@@ -145,6 +150,7 @@ export function RequestsPage() {
         onSearchChange={setSearchInput}
         searchPlaceholder="Search request…"
         filters={[
+          archiveFilter(archived, setArchived),
           {
             key: "status",
             label: "Status",
@@ -237,6 +243,8 @@ export function RequestsPage() {
 
               return (
                 <RowActions
+                  archived={archived}
+                  onRestore={archived && can.restore ? () => restore.ask(r._id, r.title) : undefined}
                   onView={() => openView(r)}
                   onChangeDecision={canRevertDecision(r, role) ? () => setDecisionRow(r) : undefined}
                   onEdit={canEditThis ? () => openEdit(r) : undefined}
@@ -262,8 +270,8 @@ export function RequestsPage() {
       {drawer && <RequestDrawer row={drawer} onClose={() => setDrawer(null)}
         role={role}
         onChangeDecision={canRevertDecision(drawer, role) ? () => setDecisionRow(drawer) : undefined}
-        onApprove={can.review && role === getCurrentStage(drawer) && getDisplayStatus(drawer) === "pending" ? () => askApprove(drawer) : undefined}
-        onDeny={can.review && role === getCurrentStage(drawer) && getDisplayStatus(drawer) === "pending" ? () => askDeny(drawer) : undefined}
+        onApprove={!archived && can.review && role === getCurrentStage(drawer) && getDisplayStatus(drawer) === "pending" ? () => askApprove(drawer) : undefined}
+        onDeny={!archived && can.review && role === getCurrentStage(drawer) && getDisplayStatus(drawer) === "pending" ? () => askDeny(drawer) : undefined}
       />}
       {decisionRow && canRevertDecision(decisionRow, role) && (
         <RequestDecisionModal row={decisionRow} role={role} onClose={() => setDecisionRow(null)}

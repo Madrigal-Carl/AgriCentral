@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { archivedQuery } from "./common.schema.js";
 
 const SEVERITIES = ["low", "medium", "high", "critical"];
 const ENTITY_TYPES = ["livestock", "equipment"];
@@ -80,6 +81,7 @@ export const requestIdParamSchema = z.object({
 });
 
 export const getRequestsQuerySchema = z.object({
+    archived: archivedQuery,
     // One record by id (opening a notification's record); role scoping still applies.
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid record id").optional(),
     status: z.enum(OVERALL_STATUSES).optional(),

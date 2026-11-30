@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { archivedQuery } from "./common.schema.js";
 import {
     DECEASED_CAUSES,
     EQUIPMENT_USAGE_STATUSES,
@@ -276,6 +277,7 @@ export const reportIdParamSchema = z.object({
 });
 
 export const getReportsQuerySchema = z.object({
+    archived: archivedQuery,
     // One record by id (opening a notification's record); role scoping still applies.
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid record id").optional(),
     date: z.string().date("Invalid report date").optional(),

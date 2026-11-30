@@ -5,6 +5,7 @@ import {
     revertRequestApproval,
     releaseRequest,
     deleteRequest,
+    restoreRequest,
     getRequests,
 } from "../services/request.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -50,6 +51,15 @@ export const deleteRequestHandler = asyncHandler(async (req, res) => {
 
     return res.status(200).json({
         message: "Request deleted successfully",
+        request,
+    });
+});
+
+export const restoreRequestHandler = asyncHandler(async (req, res) => {
+    const request = await restoreRequest(req.params.id, req.user);
+
+    return res.status(200).json({
+        message: "Request restored successfully",
         request,
     });
 });

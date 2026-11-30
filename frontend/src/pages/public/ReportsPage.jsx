@@ -1,4 +1,5 @@
 import { useState, useEffect } from "react";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
 import { Plus } from "lucide-react";
 import {
   PageHeader,
@@ -53,6 +54,8 @@ export function ReportsPage() {
   const [date, setDate] = useState("");
   const [priority, setPriority] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("reports");
   const limit = 10;
 
   const [modal, setModal] = useState(null);
@@ -69,11 +72,12 @@ export function ReportsPage() {
   // Reset to page 1 whenever filters change
   useEffect(() => {
     setPage(1);
-  }, [search, status, entityType, date, priority]);
+  }, [search, status, entityType, date, priority, archived]);
 
   const { data, isLoading } = useReports({
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     search: search || undefined,
     status: status || undefined,
     entityType: entityType || undefined,
@@ -144,6 +148,7 @@ export function ReportsPage() {
           ) : null
         }
       />
+      {restore.modal}
       <DataTable
         loading={isLoading}
         data={rows}
@@ -156,6 +161,7 @@ export function ReportsPage() {
           </div>
         }
         filters={[
+          archiveFilter(archived, setArchived),
           {
             key: "status",
             label: "Status",
@@ -248,6 +254,8 @@ export function ReportsPage() {
 
               return (
                 <RowActions
+                  archived={archived}
+                  onRestore={archived && can.restore ? () => restore.ask(r._id, r.title) : undefined}
                   onView={() => openView(r)}
                   onEdit={canEditThis ? () => openEdit(r) : undefined}
                   onDelete={canDeleteThis ? () => askDelete(r) : undefined}
@@ -269,8 +277,8 @@ export function ReportsPage() {
         />
       )}
       {drawer && <ReportDrawer row={drawer} onClose={() => setDrawer(null)}
-        onApprove={can.review && role === getReviewerRole(drawer) && getReportStatus(drawer) === "pending" ? () => askApprove(drawer) : undefined}
-        onDeny={can.review && role === getReviewerRole(drawer) && getReportStatus(drawer) === "pending" ? () => askDeny(drawer) : undefined}
+        onApprove={!archived && can.review && role === getReviewerRole(drawer) && getReportStatus(drawer) === "pending" ? () => askApprove(drawer) : undefined}
+        onDeny={!archived && can.review && role === getReviewerRole(drawer) && getReportStatus(drawer) === "pending" ? () => askDeny(drawer) : undefined}
       />}
       {confirmDelete && can.delete && (
         <DeleteConfirmModal

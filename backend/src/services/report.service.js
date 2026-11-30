@@ -552,6 +552,23 @@ export const deleteReport = async (id, actingUser) => withReportLock(id, async (
     return report;
 });
 
+export const restoreReport = async (id, actingUser) => {
+    const report = await Report.findOne({ _id: id, deletedAt: { $ne: null } });
+    if (!report) fail("Archived report not found", 404);
+    await assertCanManageFarmReport(report, actingUser);
+    await Report.updateOne({ _id: report._id, deletedAt: { $ne: null } }, { $set: { deletedAt: null } });
+    report.deletedAt = null;
+
+    await createLog({
+        entityType: "report",
+        entityId: report._id,
+        association: report.association,
+        message: `Report "${report.title}" has been restored.`,
+    });
+
+    return report;
+};
+
 function buildOverallStatusFilter(status) {
     const DENIED_AT_ANY_STAGE = [
         { "approvalStatus.aew.status": "denied" },
@@ -600,9 +617,9 @@ export const getReports = async ({
     all,
     page,
     limit,
-    includeDeleted = false,
+    archived = false,
 }) => {
-    const filter = includeDeleted ? {} : { deletedAt: null };
+    const filter = { deletedAt: archived ? { $ne: null } : null };
 
     if (date) {
         const start = new Date(new Date(`${date}T00:00:00Z`).getTime() + timezoneOffset * 60000);

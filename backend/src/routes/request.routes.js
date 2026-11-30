@@ -6,6 +6,7 @@ import {
     revertRequestApprovalHandler,
     releaseRequestHandler,
     deleteRequestHandler,
+    restoreRequestHandler,
     getRequestsHandler,
 } from "../controllers/request.controller.js";
 import {
@@ -31,5 +32,6 @@ router.patch("/:id/approval", authenticated, can("requests.review"), validate({ 
 router.patch("/:id/approval/revert", authenticated, can("requests.revert"), validate({ params, body: revertRequestApprovalSchema }), revertRequestApprovalHandler);
 router.patch("/:id/release", authenticated, can("requests.release"), validate({ params, body: releaseRequestSchema }), releaseRequestHandler);
 router.delete("/:id", authenticated, can("requests.create"), validate({ params }), deleteRequestHandler);
+router.post("/:id/restore", authenticated, can("requests.create"), validate({ params }), restoreRequestHandler);
 
 export default router;

@@ -648,6 +648,24 @@ export const deleteRequest = async (id, actingUser) => withRequestLock(id, async
     return request;
 });
 
+export const restoreRequest = async (id, actingUser) => {
+    const request = await Request.findOne({ _id: id, deletedAt: { $ne: null } });
+    if (!request) fail("Archived request not found", 404);
+    const associationId = await resolveAssociationId(actingUser?._id);
+    if (!associationId || String(request.association) !== String(associationId)) fail("You may only restore your association's requests", 403);
+    // Archiving is only allowed before any decision, so no reserved units need to be re-claimed.
+    await Request.updateOne({ _id: request._id, deletedAt: { $ne: null } }, { $set: { deletedAt: null } });
+    request.deletedAt = null;
+    await createLog({
+        entityType: "request",
+        entityId: request._id,
+        association: request.association,
+        message: `Request "${request.title}" has been restored.`,
+    });
+
+    return request;
+};
+
 async function checkRequestConditions(type, ids) {
     const docs = await ENTITY_MODELS[type].find({ _id: { $in: ids }, deletedAt: null }).select("condition");
     if (docs.length !== ids.length) fail("One or more assigned units are no longer available");
@@ -682,9 +700,9 @@ export const getRequests = async ({
     all,
     page,
     limit,
-    includeDeleted = false,
+    archived = false,
 }) => {
-    const filter = includeDeleted ? {} : { deletedAt: null };
+    const filter = { deletedAt: archived ? { $ne: null } : null };
 
     if (id) filter._id = id;
     if (severity) filter.severity = severity;

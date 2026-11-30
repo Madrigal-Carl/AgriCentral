@@ -4,6 +4,7 @@ import {
     updateReportHandler,
     updateReportApprovalHandler,
     deleteReportHandler,
+    restoreReportHandler,
     getReportsHandler,
 } from "../controllers/report.controller.js";
 import {
@@ -25,5 +26,6 @@ router.post("/", authenticated, can("reports.create"), validate({ body: createRe
 router.patch("/:id", authenticated, can("reports.create"), validate({ params, body: updateReportSchema }), updateReportHandler);
 router.patch("/:id/approval", authenticated, can("reports.review"), validate({ params, body: updateReportApprovalSchema }), updateReportApprovalHandler);
 router.delete("/:id", authenticated, can("reports.create"), validate({ params }), deleteReportHandler);
+router.post("/:id/restore", authenticated, can("reports.create"), validate({ params }), restoreReportHandler);
 
 export default router;

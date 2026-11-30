@@ -3,6 +3,7 @@ import {
     updateReport,
     updateReportApproval,
     deleteReport,
+    restoreReport,
     getReports,
 } from "../services/report.service.js";
 import { asyncHandler } from "../utils/asyncHandler.js";
@@ -39,6 +40,15 @@ export const deleteReportHandler = asyncHandler(async (req, res) => {
 
     return res.status(200).json({
         message: "Report deleted successfully",
+        report,
+    });
+});
+
+export const restoreReportHandler = asyncHandler(async (req, res) => {
+    const report = await restoreReport(req.params.id, req.user);
+
+    return res.status(200).json({
+        message: "Report restored successfully",
         report,
     });
 });
