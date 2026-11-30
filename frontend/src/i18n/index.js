@@ -82,7 +82,7 @@ export const translate = (language, text) => {
 
 /** Translates each string child (e.g. `[<Plus />, " Add Farm"]`); other children are kept. */
 export const translateChildren = (t, children) =>
-  Array.isArray(children) ? children.map((c) => (typeof c === "string" && c.trim() ? t(c.trim()) : c)) : t(children);
+  Array.isArray(children) ? children.map((c) => (typeof c === "string" && c.trim() ? c.replace(c.trim(), () => t(c.trim())) : c)) : t(children);
 
 /** `const t = useT(); t("Farms")` */
 export function useT() {
