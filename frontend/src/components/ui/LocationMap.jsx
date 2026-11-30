@@ -1,12 +1,13 @@
-import { LeafletMap } from "@/components/ui";
+import { MapboxMap } from "@/components/ui";
 import { MapPin, ExternalLink } from "lucide-react";
 import { fmtCoord } from "@/utils/format";
 
-export function LocationMap({ location }) {
+// highlight: { municipality, barangay } names to shade on the map.
+export function LocationMap({ location, highlight }) {
   const { lat, lng } = location;
   return (
     <div className="space-y-3">
-      <LeafletMap location={location} interactive={false} height="h-56" />
+      <MapboxMap location={location} highlight={highlight} height="h-56" />
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm">
           <MapPin className="h-4 w-4 text-accent" />
@@ -15,7 +16,7 @@ export function LocationMap({ location }) {
           </span>
         </div>
         <a
-          href={`https://www.openstreetmap.org/?mlat=${lat}&mlon=${lng}#map=15/${lat}/${lng}`}
+          href={`https://www.google.com/maps/search/?api=1&query=${lat},${lng}`}
           target="_blank"
           rel="noreferrer"
           className="inline-flex items-center gap-1 border border-border bg-surface px-2.5 py-1 text-xs font-semibold text-foreground hover:bg-muted"

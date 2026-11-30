@@ -609,7 +609,7 @@ export function AnalyticsPage() {
               subtitle="Quantity harvested per farm."
             >
               <BarChart data={yieldPerFarm}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="farm" tick={{ fontSize: 12 }} />
                 <YAxis
                   tick={{ fontSize: 12 }}
@@ -670,7 +670,7 @@ export function AnalyticsPage() {
               height={320}
             >
               <LineChart data={monthlyFarmYield}>
-                <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" />
+                <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" />
                 <XAxis dataKey="month" tick={{ fontSize: 12 }} />
                 <YAxis tick={{ fontSize: 12 }} />
                 <Tooltip />
@@ -718,7 +718,7 @@ export function AnalyticsPage() {
           <p className="text-sm text-secondary mb-4">
             {exportSection ? "Choose Excel or PDF to export your report." : "Choose which data to include in your report."}
           </p>
-          {exportError && <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{exportError}</p>}
+          {exportError && <p className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">{exportError}</p>}
           <div className="grid grid-cols-2 gap-3">
             {exportSection ? EXPORT_FORMATS.map(({ value, label, icon: Icon }) => (
               <Button

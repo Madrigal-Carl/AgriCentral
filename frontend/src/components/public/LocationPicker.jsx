@@ -1,9 +1,10 @@
 import { useState } from "react";
 import { MapPin, Crosshair, X, AlertTriangle } from "lucide-react";
-import { LeafletMap } from "@/components/ui";
+import { MapboxMap } from "@/components/ui";
 import { fmtCoord } from "@/utils/format";
 
-export function LocationPicker({ value, onChange, center }) {
+// highlight: { municipality, barangay, fit } names of the picked area, shaded on the map.
+export function LocationPicker({ value, onChange, center, highlight }) {
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState("");
 
@@ -40,7 +41,7 @@ export function LocationPicker({ value, onChange, center }) {
         </span>
       </div>
 
-      <LeafletMap location={value} onPick={onChange} center={center} height="h-64" />
+      <MapboxMap location={value} onPick={onChange} center={center} highlight={highlight} height="h-64" />
 
       <div className="flex flex-wrap items-center justify-between gap-2">
         <div className="flex items-center gap-2 text-sm">

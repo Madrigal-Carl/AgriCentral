@@ -2,6 +2,8 @@ import "./config/env.js";
 import mongoose from "mongoose";
 import { seedMaintenance } from "./seeders/maintenance.seeder.js";
 import { seedTitles } from "./seeders/title.seeder.js";
+import Role from "./models/role.model.js";
+import { syncRolesAndPermissions } from "./services/permission.service.js";
 
 import { wipeAssociations, seedAssociations } from "./seeders/association.seeder.js";
 import { wipeUsers, seedUsers } from "./seeders/user.seeder.js";
@@ -42,6 +44,8 @@ import { wipeNotifications, seedNotifications } from "./seeders/notification.see
 // wipeXxx()/seedXxx(context), import it above, and add one entry below in
 // the right spot relative to what it depends on.
 const SEEDERS = [
+    // Wiping resets every role to its default permissions in constants/permissions.js.
+    { name: "Roles & permissions", wipe: () => Role.deleteMany({}), seed: syncRolesAndPermissions },
     { name: "Maintenance", wipe: async () => {}, seed: seedMaintenance },
     { name: "Titles", wipe: async () => {}, seed: seedTitles },
     { name: "Associations", wipe: wipeAssociations, seed: seedAssociations },

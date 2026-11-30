@@ -2,6 +2,7 @@ import { lazy, Suspense } from "react";
 import { Routes, Route } from "react-router-dom";
 
 import UnauthorizedPage from "@/pages/shared/UnauthorizedPage";
+import VerifyEmailPage from "@/pages/shared/VerifyEmailPage";
 
 import ProtectedRoute from "./ProtectedRoute";
 import RoleRedirect from "./RoleRedirect";
@@ -13,6 +14,7 @@ import { ROLES } from "@/constants/roles";
 
 import { ScrollToTop } from "@/components/public/ScrollToTop";
 import { FullScreenLoader } from "@/components/public/FullScreenLoader";
+import { useDocumentLanguage } from "@/i18n";
 
 const DashboardLayout = lazy(() =>
   import("@/layouts/DashboardLayout").then((m) => ({ default: m.default })),
@@ -63,6 +65,9 @@ const AnalyticsPage = lazy(() =>
 const AssociationsPage = lazy(() =>
   import("@/pages/public/AssociationsPage").then((m) => ({ default: m.AssociationsPage })),
 );
+const RolesPage = lazy(() =>
+  import("@/pages/public/RolesPage").then((m) => ({ default: m.RolesPage })),
+);
 const MaintenancePage = lazy(() =>
   import("@/pages/public/MaintenancePage").then((m) => ({ default: m.MaintenancePage })),
 );
@@ -72,6 +77,7 @@ function PageLoader() {
 }
 
 export default function AppRouter() {
+  useDocumentLanguage();
   return (
     <>
       <ScrollToTop />
@@ -81,6 +87,9 @@ export default function AppRouter() {
           <Route element={<AuthRedirectRoute />}>
             <Route path="/" element={<HomePage />} />
           </Route>
+
+          {/* Emailed verification link: works signed in or out */}
+          <Route path="/verify-email" element={<VerifyEmailPage />} />
 
           {/* ROLE REDIRECT */}
           <Route path="/redirect" element={<RoleRedirect />} />
@@ -172,6 +181,7 @@ export default function AppRouter() {
               <Route path="overview" element={<OverviewPage />} />
               <Route path="farmers" element={<FarmersPage />} />
               <Route path="users" element={<UsersPage />} />
+              <Route path="roles" element={<RolesPage />} />
               <Route path="associations" element={<AssociationsPage />} />
               <Route path="farms" element={<FarmsPage />} />
               <Route path="equipments" element={<EquipmentsPage />} />

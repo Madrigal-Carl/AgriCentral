@@ -354,11 +354,11 @@ export const getLivestocks = async ({
     all,
     page,
     limit,
-    includeDeleted = false,
+    archived = false,
 }, actingUser) => {
     const access = await livestockAccessFilter(actingUser);
     const motherPopulate = { ...MOTHER_POPULATE, match: { deletedAt: null, ...access } };
-    const filter = includeDeleted ? { ...access } : { deletedAt: null, ...access };
+    const filter = { deletedAt: archived ? { $ne: null } : null, ...access };
     if (id) filter._id = id;
     if (condition) filter.condition = condition;
     if (status) filter.$and = [{ association: status === "assigned" ? { $ne: null } : null }];

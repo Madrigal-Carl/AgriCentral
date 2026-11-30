@@ -7,44 +7,23 @@ import {
     getReportsHandler,
 } from "../controllers/report.controller.js";
 import {
-    validateCreateReport,
-    validateUpdateReport,
-    validateUpdateReportApproval,
-    validateReportIdParam,
-    validateGetReportsQuery,
-} from "../validators/report.validator.js";
-import {
-    authenticated,
-    allowRoles,
-    scopeReportsByRole,
-} from "../middlewares/auth.middleware.js";
+    createReportSchema,
+    updateReportSchema,
+    updateReportApprovalSchema,
+    reportIdParamSchema,
+    getReportsQuerySchema,
+} from "../schemas/report.schema.js";
+import { authenticated, scopeReportsByRole } from "../middlewares/auth.middleware.js";
+import { can } from "../middlewares/permission.middleware.js";
+import { validate } from "../middlewares/validate.js";
 
 const router = express.Router();
+const params = reportIdParamSchema;
 
-router.get(
-    "/",
-    authenticated,
-    allowRoles("far", "aew", "coordinator", "governor", "head", "admin"),
-    scopeReportsByRole,
-    validateGetReportsQuery,
-    getReportsHandler,
-);
-router.post(
-    "/",
-    authenticated,
-    allowRoles("far", "aew"),
-    validateCreateReport,
-    createReportHandler,
-);
-router.patch("/:id", authenticated, allowRoles("far", "aew"), validateReportIdParam, validateUpdateReport, updateReportHandler);
-router.patch(
-    "/:id/approval",
-    authenticated,
-    allowRoles("aew", "coordinator"),
-    validateReportIdParam,
-    validateUpdateReportApproval,
-    updateReportApprovalHandler,
-);
-router.delete("/:id", authenticated, allowRoles("far", "aew"), validateReportIdParam, deleteReportHandler);
+router.get("/", authenticated, can("reports.view"), scopeReportsByRole, validate({ query: getReportsQuerySchema }), getReportsHandler);
+router.post("/", authenticated, can("reports.create"), validate({ body: createReportSchema }), createReportHandler);
+router.patch("/:id", authenticated, can("reports.create"), validate({ params, body: updateReportSchema }), updateReportHandler);
+router.patch("/:id/approval", authenticated, can("reports.review"), validate({ params, body: updateReportApprovalSchema }), updateReportApprovalHandler);
+router.delete("/:id", authenticated, can("reports.create"), validate({ params }), deleteReportHandler);
 
 export default router;

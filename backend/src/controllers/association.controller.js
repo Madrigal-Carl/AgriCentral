@@ -2,6 +2,7 @@ import {
     createAssociation,
     updateAssociation,
     deleteAssociation,
+    restoreAssociation,
     getAssociations,
     getAvailableAssociations,
 } from "../services/association.service.js";
@@ -50,5 +51,13 @@ export const getAvailableAssociationsHandler = asyncHandler(async (req, res) => 
     return res.status(200).json({
         message: "Available associations fetched successfully",
         associations,
+    });
+});
+export const restoreAssociationHandler = asyncHandler(async (req, res) => {
+    const association = await restoreAssociation(req.params.id);
+
+    return res.status(200).json({
+        message: "Association restored successfully",
+        association,
     });
 });

@@ -5,6 +5,8 @@ import Association from "../models/association.model.js";
 import emailQueue from "../queues/email.queue.js";
 import { EMAIL_JOBS } from "../queues/email.jobs.js";
 import { valkeyConnection } from "../config/valkey.js";
+import { TERMS_VERSION } from "../constants/legal.js";
+import { isEmailUnverified, resendVerificationIfDue, sendVerificationEmail } from "./emailVerification.service.js";
 import {
   OTP_TTL_SECONDS,
   RESET_TOKEN_TTL_SECONDS,
@@ -27,23 +29,32 @@ import {
   generateVerifyToken,
 } from "../utils/generateToken.js";
 
-export const registerUser = async ({ fullname, email, password }) => {
+export const registerUser = async ({ fullname, email, contactNumber, password }) => {
   const existingUser = await User.findOne({ email });
+  // Signing up again before verifying (lost or expired link) replaces that unverified sign-up.
+  const retry = existingUser && isEmailUnverified(existingUser) && existingUser.role === "far"
+    && !existingUser.isVerified && !existingUser.deletedAt;
 
-  if (existingUser) {
+  if (existingUser && !retry) {
     throw new Error("Email already exists");
   }
 
   const hashedPassword = await bcrypt.hash(password, SALT_ROUNDS);
-
-  const user = await User.create({
+  const details = {
     fullname,
-    email,
+    contactNumber,
     password: hashedPassword,
-    isVerified: false,
-  });
+    termsVersion: TERMS_VERSION, // registerSchema requires acceptTerms: true
+  };
 
-  const verifyToken = generateVerifyToken(user._id);
+  const user = retry
+    ? await User.findByIdAndUpdate(existingUser._id, { $set: details }, { new: true })
+    : await User.create({ ...details, email, isVerified: false, emailVerifiedAt: null });
+
+  // Admins hear about the sign-up, and the FAR gets the "waiting for approval" email, only once the
+  // address is verified (emailVerification.service.js). A failed email must not fail the sign-up:
+  // signing in later sends a new link.
+  await sendVerificationEmail(user).catch((error) => console.error("Verification email failed to queue:", error));
 
   return user;
 };
@@ -61,6 +72,17 @@ export const loginUser = async ({ email, password, rememberMe = false }) => {
 
   if (!isPasswordValid) {
     throw new Error("Invalid email or password");
+  }
+
+  if (user.deletedAt) {
+    throw new Error("This account has been archived. Contact an administrator.");
+  }
+
+  if (isEmailUnverified(user)) {
+    await resendVerificationIfDue(user).catch((error) => console.error("Verification email failed to queue:", error));
+    const unverified = new Error("Verify your email first. We sent a verification link to your inbox.");
+    unverified.statusCode = 403;
+    throw unverified;
   }
 
   if (!user.isVerified) {
@@ -123,7 +145,7 @@ const issuePasswordResetOtp = async (email) => {
   const keys = passwordResetKeys(email);
   if (!(await consumeOtpSendAllowance(keys))) return;
 
-  const user = await User.findOne({ email }).select("fullname email");
+  const user = await User.findOne({ email, deletedAt: null }).select("fullname email");
   if (!user) return;
 
   const otp = generateOtp();
@@ -211,7 +233,7 @@ export const resetPasswordWithToken = async ({ email, resetToken, password }) =>
   }
   if ((await valkeyConnection.del(keys.token)) !== 1) throw resetError(expired);
 
-  const user = await User.findOne({ email: normalized }).select("_id");
+  const user = await User.findOne({ email: normalized, deletedAt: null }).select("_id");
   if (!user) throw resetError(expired);
 
   await User.updateOne(

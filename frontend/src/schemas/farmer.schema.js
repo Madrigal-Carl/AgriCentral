@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { BIRTH_DATE_MESSAGE, isPastDay } from "./rules";
 import { referenceIdSchema } from "./maintenance.schema.js";
 
 export const POSITIONS = [
@@ -48,7 +49,8 @@ const baseFarmerFormSchema = z.object({
     }),
     dob: z
         .string({ required_error: "Birth date is required" })
-        .min(1, "Birth date is required"),
+        .min(1, "Birth date is required")
+        .refine((v) => isPastDay(new Date(v)), BIRTH_DATE_MESSAGE),
     municipality: referenceIdSchema,
     barangay: referenceIdSchema,
     street: z.string().trim().max(200).optional(),

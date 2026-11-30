@@ -10,6 +10,8 @@ export const DISPOSITIONS = ["sold", "stored", "own_consumption"];
 export const DAMAGE_REASONS = ["typhoon", "flood", "drought", "pest", "disease", "fire", "other"];
 export const PRODUCTION_UNITS = ["kg", "MT"];
 export const KG_PER_MT = 1000;
+// Damage can be counted by weight or, for whole plants (e.g. banana trees), by pieces.
+export const LOSS_UNITS = ["kg", "MT", "pcs"];
 
 // The stage's main date; a crop report's reportedAt is set from it.
 export const STAGE_MAIN_DATE = {
@@ -38,7 +40,7 @@ export const STAGE_FIELDS = {
     vegetative: ["dateStarted", "areaHa", "condition"],
     reproductive: ["dateObserved", "areaHa", "subStage"],
     harvested: ["dateHarvested", "areaHarvestedHa", "totalProductionValue", "totalProductionUnit", "totalProductionKg", "yieldPerHaKg", "qualityGrade", "disposition"],
-    damaged: ["damageReason", "damageReasonOther", "dateOccurred", "areaAffectedHa", "estimatedLossKg", "estimatedLossPesos"],
+    damaged: ["damageReason", "damageReasonOther", "dateOccurred", "areaAffectedHa", "estimatedLossValue", "estimatedLossUnit", "estimatedLossKg", "estimatedLossPesos"],
 };
 
 /* ---------------- Reproductive sub-stages ---------------- */
@@ -143,11 +145,13 @@ export function validateStageData(stage, data = {}, { now = new Date(), checkFut
             other("damageReason", "damageReasonOther", "damage reason");
             date("dateOccurred", "Date occurred");
             area("areaAffectedHa", "Area affected");
-            for (const field of ["estimatedLossKg", "estimatedLossPesos"]) {
+            for (const field of ["estimatedLossValue", "estimatedLossKg", "estimatedLossPesos"]) {
                 if (d[field] != null && !isNonNegative(d[field])) add(field, "Estimated loss cannot be negative");
             }
-            if (!isPositive(d.estimatedLossKg) && !isPositive(d.estimatedLossPesos)) {
-                add("estimatedLossKg", "Enter an estimated loss in kg or pesos (at least one greater than 0)");
+            if (isPositive(d.estimatedLossValue) && !LOSS_UNITS.includes(d.estimatedLossUnit)) add("estimatedLossUnit", "Select a loss unit");
+            // Older reports carry only estimatedLossKg.
+            if (!isPositive(d.estimatedLossValue) && !isPositive(d.estimatedLossKg) && !isPositive(d.estimatedLossPesos)) {
+                add("estimatedLossValue", "Enter an estimated loss in quantity or pesos (at least one greater than 0)");
             }
             break;
         default:
@@ -170,5 +174,18 @@ export function normalizeStageData(stage, data = {}) {
     if (stage === "newly_planted" && result.plantingMethod !== "other") delete result.plantingMethodOther;
     if (stage === "newly_planted" && result.seedClass !== "other") delete result.seedClassOther;
     if (stage === "damaged" && result.damageReason !== "other") delete result.damageReasonOther;
+    if (stage === "damaged") {
+        // An older report's kg-only loss becomes value + unit; the kg total is derived (none for pieces).
+        if (result.estimatedLossValue === undefined && isPositive(result.estimatedLossKg)) {
+            result.estimatedLossValue = result.estimatedLossKg;
+            result.estimatedLossUnit = "kg";
+        }
+        delete result.estimatedLossKg;
+        if (isPositive(result.estimatedLossValue)) {
+            if (result.estimatedLossUnit !== "pcs") result.estimatedLossKg = toProductionKg(result.estimatedLossValue, result.estimatedLossUnit);
+        } else {
+            delete result.estimatedLossUnit;
+        }
+    }
     return result;
 }

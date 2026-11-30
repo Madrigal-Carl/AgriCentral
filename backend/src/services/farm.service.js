@@ -38,6 +38,22 @@ function toFarmObject(farm) {
     return typeof farm.toObject === "function" ? farm.toObject() : farm;
 }
 
+// A FAR's farms always belong to their own association and sit in its municipality;
+// whatever the client sent for those two is replaced. Other roles pass through unchanged.
+export const scopeFarmToFar = async (data, user) => {
+    if (user?.role !== "far") return data;
+    const association = await Association.findOne({ user: user._id, deletedAt: null }).select("_id municipality").lean();
+    if (!association) {
+        const error = new Error("No association assigned to this account. Please contact your admin.");
+        error.statusCode = 403;
+        throw error;
+    }
+    const scoped = { ...data, associationId: String(association._id) };
+    // Updates may leave the location untouched; creates always carry it.
+    if (scoped.municipality !== undefined || scoped.barangay !== undefined) scoped.municipality = String(association.municipality);
+    return scoped;
+};
+
 const resolveAssociationId = async (associationId, authenticatedUserId) => {
     if (associationId) return associationId;
     if (!authenticatedUserId) return undefined;
@@ -655,8 +671,8 @@ export const getFarmMap = async ({ search, crop, associationId }) => {
     return { farms: crop ? mapped.filter((farm) => farm.crops.some((entry) => entry.cropType === crop)) : mapped };
 };
 
-export const getFarms = async ({ id, search, crop, associationId, all, page, limit, includeDeleted = false }) => {
-    const filter = includeDeleted ? {} : { deletedAt: null };
+export const getFarms = async ({ id, search, crop, associationId, all, page, limit, archived = false }) => {
+    const filter = { deletedAt: archived ? { $ne: null } : null };
     if (id) filter._id = id;
 
     if (associationId) filter.association = associationId;

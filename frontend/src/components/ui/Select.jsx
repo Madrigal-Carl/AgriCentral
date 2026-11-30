@@ -1,5 +1,6 @@
 import { ChevronDown } from "lucide-react";
 import { useState, useEffect, useRef } from "react";
+import { useT } from "@/i18n";
 
 export function Select({
   value,
@@ -8,6 +9,7 @@ export function Select({
   placeholder = "Select",
   defaultValue,
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const ref = useRef(null);
 
@@ -41,7 +43,7 @@ export function Select({
         className="flex w-full items-center justify-between gap-2 border border-border bg-surface px-3 py-2.5 text-left text-sm text-foreground hover:border-foreground-40"
       >
         <span className={current ? "" : "text-secondary"}>
-          {current ? current.label : placeholder}
+          {t(current ? current.label : placeholder)}
         </span>
         <ChevronDown
           className={`h-4 w-4 text-secondary transition-transform ${open ? "rotate-180" : ""}`}
@@ -61,7 +63,7 @@ export function Select({
                 }}
                 className={`flex w-full items-center justify-between px-3 py-2 text-left text-sm ${o.disabled ? "cursor-not-allowed text-secondary opacity-60" : "hover:bg-muted"} ${o.value === value ? "bg-accent-soft font-semibold text-foreground" : o.disabled ? "" : "text-foreground"}`}
               >
-                {o.label}
+                {t(o.label)}
                 {o.value === value && (
                   <span className="h-1.5 w-1.5 bg-accent" />
                 )}

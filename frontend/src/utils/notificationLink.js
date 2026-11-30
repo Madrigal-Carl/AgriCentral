@@ -13,6 +13,7 @@ const ENTITY_PAGES = {
     livestock: "livestocks",
     crop: "crops",
     maintenance: "maintenance",
+    user: "users", // a new FAR account (admins)
 };
 
 // Maintenance logs read "<type>: <name> ...", e.g. "barangays: Poblacion created.".

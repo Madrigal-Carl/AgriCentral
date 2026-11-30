@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { archivedQuery } from "./common.schema.js";
 import { referenceIdSchema } from "./maintenance.schema.js";
 import { isMeaningfulName, MEANINGFUL_NAME_ERROR } from "../utils/meaningfulName.js";
 
@@ -23,6 +24,7 @@ export const associationIdParamSchema = z.object({
 });
 
 export const getAssociationsQuerySchema = z.object({
+    archived: archivedQuery,
     search: z.string().trim().min(1).max(100).optional(),
     all: z
         .enum(["true", "false"])

@@ -182,7 +182,7 @@ export function LivestockModal({ mode, initial, onClose, onSave }) {
       }
     >
       {submitError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {submitError}
         </div>
       )}

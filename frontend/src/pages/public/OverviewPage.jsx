@@ -325,7 +325,7 @@ function ConditionBarChart({ data, total, emptyLabel }) {
     <div className="h-44 w-full">
       <ResponsiveContainer>
         <BarChart data={data} margin={{ top: 4, right: 4, bottom: 0, left: -20 }}>
-          <CartesianGrid strokeDasharray="3 3" stroke="#e5e7eb" vertical={false} />
+          <CartesianGrid strokeDasharray="3 3" stroke="var(--border)" vertical={false} />
           <XAxis dataKey="label" interval={0} tick={{ fontSize: 10 }} tickLine={false} />
           <YAxis allowDecimals={false} tick={{ fontSize: 11 }} tickLine={false} />
           <Tooltip

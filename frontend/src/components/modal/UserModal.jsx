@@ -11,6 +11,7 @@ import {
   SingleSelect,
 } from "@/components/ui";
 import { ModalShell } from "./ModalShell";
+import { PhoneInput, phoneDigits } from "@/components/ui/PhoneInput";
 import { userFormSchema, userUpdateSchema } from "@/schemas/user.schema";
 import { useCreateUser, useUpdateUser } from "@/hooks/useUsers";
 import { useAvailableAssociations } from "@/hooks/useAssociations";
@@ -36,6 +37,7 @@ export function UserModal({ mode, initial, onClose, onSave }) {
       role: "far",
       password: DEFAULT_PASSWORD,
       ...initial,
+      contactNumber: phoneDigits(initial?.contactNumber),
     },
   });
 
@@ -73,6 +75,7 @@ export function UserModal({ mode, initial, onClose, onSave }) {
     const payload = {
       fullname: values.fullname,
       email: values.email,
+      ...(values.contactNumber ? { contactNumber: values.contactNumber } : {}),
       role: values.role,
       ...(values.role === "far" ? { association: values.association } : {}),
       ...(!isEdit || passwordWasReset ? { password: values.password } : {}),
@@ -123,7 +126,7 @@ export function UserModal({ mode, initial, onClose, onSave }) {
     >
       <form id="user-form" onSubmit={handleSubmit(onSubmit)}>
         {submitError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
             {submitError}
           </div>
         )}
@@ -139,6 +142,10 @@ export function UserModal({ mode, initial, onClose, onSave }) {
               {...register("email")}
               placeholder="name@email.com"
             />
+          </Field>
+
+          <Field label="Contact Number" full error={errors.contactNumber?.message}>
+            <PhoneInput invalid={Boolean(errors.contactNumber)} {...register("contactNumber")} />
           </Field>
 
           <Field label="Role" full error={errors.role?.message}>

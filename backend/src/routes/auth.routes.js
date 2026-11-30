@@ -7,30 +7,29 @@ import {
     forgotPassword,
     verifyOtp,
     resetPassword,
+    verifyEmail,
 } from "../controllers/auth.controller.js";
 import {
-    validateRegister,
-    validateLogin,
-    validateForgotPassword,
-    validateVerifyOtp,
-    validateResetPassword,
-} from "../validators/auth.validator.js";
+    registerSchema,
+    loginSchema,
+    forgotPasswordSchema,
+    verifyOtpSchema,
+    resetPasswordSchema,
+    verifyEmailSchema,
+} from "../schemas/auth.schema.js";
 import { authenticated, guestOnly } from "../middlewares/auth.middleware.js";
+import { validate } from "../middlewares/validate.js";
 
 const router = express.Router();
 
-router.post("/register", guestOnly, validateRegister, register);
-
-router.post("/login", guestOnly, validateLogin, login);
-
+router.post("/register", guestOnly, validate({ body: registerSchema }), register);
+router.post("/login", guestOnly, validate({ body: loginSchema }), login);
 router.post("/logout", authenticated, logout);
-
 router.get("/me", authenticated, getMe);
-
-router.post("/forgot-password", validateForgotPassword, forgotPassword);
-
-router.post("/verify-otp", validateVerifyOtp, verifyOtp);
-
-router.post("/reset-password", validateResetPassword, resetPassword);
+// No session needed: the link's single-use token is the proof.
+router.post("/email/verify", validate({ body: verifyEmailSchema }), verifyEmail);
+router.post("/forgot-password", validate({ body: forgotPasswordSchema }), forgotPassword);
+router.post("/verify-otp", validate({ body: verifyOtpSchema }), verifyOtp);
+router.post("/reset-password", validate({ body: resetPasswordSchema }), resetPassword);
 
 export default router;

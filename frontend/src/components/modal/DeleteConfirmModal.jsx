@@ -1,7 +1,9 @@
 import { AlertTriangle } from "lucide-react";
 import { Button } from "@/components/ui";
+import { useT } from "@/i18n";
 
 export function DeleteConfirmModal({ name, error, busy, onCancel, onConfirm, description }) {
+  const t = useT();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-foreground-40 p-4"
@@ -15,14 +17,14 @@ export function DeleteConfirmModal({ name, error, busy, onCancel, onConfirm, des
           <AlertTriangle className="h-6 w-6" />
         </div>
         <h3 className="font-display text-lg tracking-tight text-foreground mb-1">
-          Archive Record?
+          {t("Archive Record?")}
         </h3>
         <p className="text-sm text-secondary mb-4">
-          Are you sure you want to archive{" "}
-          <strong className="text-foreground">{name}</strong>? {description ?? "This record will be archived."}
+          {t("Are you sure you want to archive")}{" "}
+          <strong className="text-foreground">{name}</strong>? {t(description ?? "You can restore it later from the Archived filter.")}
         </p>
         {error && (
-          <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <p className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
             {error}
           </p>
         )}
@@ -31,7 +33,7 @@ export function DeleteConfirmModal({ name, error, busy, onCancel, onConfirm, des
             Cancel
           </Button>
           <Button variant="danger" onClick={onConfirm} disabled={busy}>
-            {busy ? "Archiving…" : "Archive"}
+            {busy ? t("Archiving…") : t("Archive")}
           </Button>
         </div>
       </div>

@@ -1,4 +1,5 @@
 import { useState, useRef, useMemo, useEffect } from "react";
+import { useT } from "@/i18n";
 import { ChevronDown, Search, Plus } from "lucide-react";
 
 export function SingleSelect({
@@ -10,6 +11,7 @@ export function SingleSelect({
   allowCreate = false,
   disabled = false,
 }) {
+  const t = useT();
   const [open, setOpen] = useState(false);
   const [q, setQ] = useState("");
   const ref = useRef(null);
@@ -62,7 +64,7 @@ export function SingleSelect({
         className="flex w-full items-center justify-between gap-2 border border-border bg-surface px-3 py-2.5 text-left text-sm hover:border-foreground-40"
       >
         <span className={selectedOption ? "text-foreground" : "text-secondary"}>
-          {selectedOption ? selectedOption.label : placeholder}
+          {t(selectedOption ? selectedOption.label : placeholder)}
         </span>
         <ChevronDown
           className={`h-4 w-4 shrink-0 text-secondary transition-transform ${open ? "rotate-180" : ""}`}
@@ -82,13 +84,13 @@ export function SingleSelect({
                   handleCreate();
                 }
               }}
-              placeholder={searchPlaceholder}
+              placeholder={t(searchPlaceholder)}
               className="w-full bg-surface py-2.5 pl-9 pr-3 text-sm outline-none"
             />
           </div>
           <ul className="max-h-56 overflow-auto">
             {filtered.length === 0 && !canCreate ? (
-              <li className="px-3 py-3 text-sm text-secondary">No results.</li>
+              <li className="px-3 py-3 text-sm text-secondary">{t("No results.")}</li>
             ) : (
               filtered.map((o) => {
                 const selected = o.value === value;
@@ -101,7 +103,7 @@ export function SingleSelect({
                         selected ? "bg-accent-soft font-semibold" : ""
                       }`}
                     >
-                      {o.label}
+                      {t(o.label)}
                       {selected && <span className="h-1.5 w-1.5 bg-accent" />}
                     </button>
                   </li>

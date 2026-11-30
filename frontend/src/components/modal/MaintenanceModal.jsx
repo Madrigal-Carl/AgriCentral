@@ -25,7 +25,7 @@ export function MaintenanceModal({ config, initial, onClose, onSave }) {
     <ModalShell title={`${initial ? "Edit" : "Add"} ${config.label}`} eyebrow="Maintenance" onClose={onClose}
       footer={<><Button variant="outline" onClick={onClose} disabled={mutation.isPending}>Cancel</Button><Button variant="accent" type="submit" form="maintenance-form" disabled={mutation.isPending || isLoading || isError}>{mutation.isPending ? "Saving…" : "Save"}</Button></>}>
       <form id="maintenance-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4">
-        {(submitError || isError) && <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{submitError || getErrorMessage(error)}</div>}
+        {(submitError || isError) && <div className="rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">{submitError || getErrorMessage(error)}</div>}
         {config.fields.map((item) => <Field key={item.key} label={item.label} error={errors[item.key]?.message}>
           {item.type === "text" ? <TextInput {...register(item.key)} /> : <Controller name={item.key} control={control} render={({ field }) => <SingleSelect value={field.value} onChange={field.onChange} options={lookupOptions(lookups[item.lookup], field.value === initial?.[item.key]?._id ? initial?.[item.key] : undefined)} placeholder={`Select ${item.label.toLowerCase()}…`} searchPlaceholder="Search…" allowCreate={false} />} />}
         </Field>)}

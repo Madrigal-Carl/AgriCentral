@@ -3,6 +3,14 @@ import User from "../models/user.model.js";
 import Association from "../models/association.model.js";
 
 import { generateAccessToken } from "../utils/generateToken.js";
+import { mustAcceptTerms } from "../constants/legal.js";
+
+// Until a user agrees to the current terms, only these calls work (the app shows the terms over the dashboard).
+const TERMS_FREE = [/^\/api\/auth\/(me|logout)(\/|\?|$)/, /^\/api\/legal\//];
+const termsBlocked = (req, user) =>
+  mustAcceptTerms(user) && !TERMS_FREE.some((pattern) => pattern.test(req.originalUrl));
+const termsRequired = (res) =>
+  res.status(403).json({ code: "TERMS_REQUIRED", message: "Please agree to the current Terms and Conditions first." });
 
 export const authenticated = async (req, res, next) => {
   try {
@@ -13,11 +21,12 @@ export const authenticated = async (req, res, next) => {
         const decoded = jwt.verify(accessToken, process.env.JWT_ACCESS_SECRET);
         const user = await User.findById(decoded.userId);
 
-        if (!user) {
+        if (!user || user.deletedAt) {
           return res.status(401).json({ message: "User not found" });
         }
 
         req.user = user;
+        if (termsBlocked(req, user)) return termsRequired(res);
         return next();
       } catch (err) {
         // access token expired
@@ -33,7 +42,7 @@ export const authenticated = async (req, res, next) => {
     const payload = jwt.verify(refreshToken, process.env.JWT_REFRESH_SECRET);
     const user = await User.findById(payload.userId);
 
-    if (!user) {
+    if (!user || user.deletedAt) {
       return res.status(401).json({ message: "User not found" });
     }
 
@@ -48,6 +57,7 @@ export const authenticated = async (req, res, next) => {
     });
 
     req.user = user;
+    if (termsBlocked(req, user)) return termsRequired(res);
     next();
   } catch (err) {
     return res.status(401).json({ message: "Session expired" });
@@ -79,7 +89,7 @@ export const guestOnly = async (req, res, next) => {
 
     if (decoded) {
       const user = await User.findById(decoded.userId);
-      if (user) {
+      if (user && !user.deletedAt) {
         return res.status(403).json({ message: "You are already logged in" });
       }
     }
@@ -89,21 +99,6 @@ export const guestOnly = async (req, res, next) => {
     next();
   }
 };
-
-export const allowRoles = (...allowedRoles) => {
-  return (req, res, next) => {
-    const role = req.user?.role || "guest";
-
-    if (!allowedRoles.includes(role)) {
-      return res.status(403).json({ message: "Forbidden: insufficient permissions" });
-    }
-
-    next();
-  };
-};
-
-// FAR (association) accounts only.
-export const farOnly = allowRoles("far");
 
 // Admins may act on any user; everyone else may only act on their own
 // record (used for profile updates from the Settings page).
@@ -117,31 +112,67 @@ export const selfOrAdmin = (req, res, next) => {
   next();
 };
 
-export const excludeRoles = (...blockedRoles) => {
-  return (req, res, next) => {
-    if (req.user && blockedRoles.includes(req.user.role)) {
-      return res.status(403).json({ message: "Forbidden" });
+// A FAR's association id; a never-matching id when they have none. null for every other role.
+const NO_ASSOCIATION = "000000000000000000000000";
+export const farAssociationId = async (user) => {
+  if (user?.role !== "far") return null;
+  const association = await Association.findOne({ user: user._id, deletedAt: null }).select("_id").lean();
+  return association ? String(association._id) : NO_ASSOCIATION;
+};
+
+const forbid = (res) => res.status(403).json({ message: "You don't have permission to do that." });
+
+/**
+ * FAR users may only act on records (`:id`, archived ones included) of their own association.
+ * Other roles pass through. Use after `validate({ params })`.
+ */
+export const farOwns = (Model) => async (req, res, next) => {
+  try {
+    const own = await farAssociationId(req.user);
+    if (own === null) return next();
+    const record = await Model.findById(req.params.id).select("association").lean();
+    if (!record) return next(); // the handler answers 404
+    return String(record.association ?? "") === own ? next() : forbid(res);
+  } catch (err) {
+    next(err);
+  }
+};
+
+/** FAR users can't name another association: `:associationId` must be theirs. */
+export const farOwnsAssociationParam = async (req, res, next) => {
+  try {
+    const own = await farAssociationId(req.user);
+    return own === null || req.params.associationId === own ? next() : forbid(res);
+  } catch (err) {
+    next(err);
+  }
+};
+
+/**
+ * FAR users can't create into or move records to another association: a create always gets
+ * theirs, and an update that sends associationId gets theirs. Use after `validate({ body })`.
+ */
+export const pinFarAssociation = async (req, res, next) => {
+  try {
+    const own = await farAssociationId(req.user);
+    if (own === NO_ASSOCIATION) return forbid(res);
+    if (own !== null && (req.method === "POST" || req.body?.associationId !== undefined)) {
+      req.body = { ...req.body, associationId: own };
     }
     next();
-  };
+  } catch (err) {
+    next(err);
+  }
 };
 
 export const scopeByAssociationId = async (req, res, next) => {
   try {
     const query = { ...req.query };
 
-    if (req.user?.role === "far") {
-      // far users are pinned to their own association and cannot override
-      // this via query params, regardless of what they pass in.
-      const association = await Association.findOne({
-        user: req.user._id,
-        deletedAt: null,
-      }).select("_id");
-
-      query.associationId = association
-        ? String(association._id)
-        : "000000000000000000000000";
-    }
+    // far users are pinned to their own association and cannot override
+    // this via query params, regardless of what they pass in.
+    const own = await farAssociationId(req.user);
+    if (own !== null) query.associationId = own;
     // Every other role (admin, aew, coordinator, etc.) is left free to pass
     // associationId as an optional filter, or omit it to see everything.
 

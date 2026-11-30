@@ -19,7 +19,7 @@ export const getNotificationRecipients = async ({ entityType, association }) => 
         : ALWAYS_NOTIFIED_ROLES;
 
     const [staff, owner] = await Promise.all([
-        User.find({ role: { $in: roles } }).select("_id").lean(),
+        User.find({ role: { $in: roles }, deletedAt: null }).select("_id").lean(),
         associationId
             ? Association.findById(associationId).select("user").lean()
             : null,
@@ -42,6 +42,22 @@ export const createNotificationsForLog = async ({ entityType, entityId, associat
             entityId,
             association: toAssociationId(association),
             message,
+        })),
+    );
+};
+
+// A new FAR account waits for approval, so every admin hears about it (except the admin who made it).
+export const notifyAdminsOfNewFar = async (user, actorId = null) => {
+    if (user.role !== "far") return [];
+    const admins = await User.find({ role: "admin", deletedAt: null, ...(actorId && { _id: { $ne: actorId } }) }).select("_id").lean();
+    if (!admins.length) return [];
+    const name = user.fullname || user.email;
+    return Notification.insertMany(
+        admins.map(({ _id }) => ({
+            recipient: _id,
+            entityType: "user",
+            entityId: user._id,
+            message: `New FAR account: ${name} (${user.email})${user.isVerified ? "" : " is waiting for approval"}`,
         })),
     );
 };

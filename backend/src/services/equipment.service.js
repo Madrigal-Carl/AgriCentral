@@ -315,9 +315,9 @@ export const getEquipments = async ({
     all,
     page,
     limit,
-    includeDeleted = false,
+    archived = false,
 }) => {
-    const filter = includeDeleted ? {} : { deletedAt: null };
+    const filter = { deletedAt: archived ? { $ne: null } : null };
     if (id) filter._id = id;
     if (condition) filter.condition = condition;
     if (status) filter.$and = [{ association: status === "assigned" ? { $ne: null } : null }];

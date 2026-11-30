@@ -7,7 +7,9 @@ import {
   RowActions,
   StatusPill,
 } from "@/components/public";
-import { Button, SingleSelect } from "@/components/ui";
+import { Button, Field, SingleSelect } from "@/components/ui";
+import { denyRemarksSchema } from "@/schemas/request.schema";
+import { getErrorMessage } from "@/utils/getErrorMessage";
 import { UserDrawer, DeleteConfirmModal, UserModal } from "@/components/modal";
 
 import {
@@ -19,6 +21,9 @@ import {
 
 import { useUsers, useDeleteUser, useUpdateUser } from "@/hooks/useUsers";
 import { useAvailableAssociations } from "@/hooks/useAssociations";
+import { useViewRecord, firstListRow } from "@/hooks/useViewRecord";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
+import { getUsers } from "@/services/user.service";
 
 const blankForm = {
   fullname: "",
@@ -33,6 +38,8 @@ export function UsersPage() {
   const [search, setSearch] = useState("");
   const [role, setRole] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("users");
   const limit = 10;
 
   const [modal, setModal] = useState(null);
@@ -46,6 +53,7 @@ export function UsersPage() {
   const filters = {
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     ...(role ? { role } : {}),
     ...(search ? { search } : {}),
   };
@@ -79,13 +87,11 @@ export function UsersPage() {
     },
     onError: (err) => {
       setDeleteError(
-        err?.response?.data?.message || err.message || "Failed to delete user",
+        err?.response?.data?.message || err.message || "Failed to archive user",
       );
     },
   });
-  const denyMutation = useDeleteUser({
-    onSuccess: () => setConfirmDeny(null),
-  });
+  const denyMutation = useDeleteUser({ onSuccess: () => setConfirmDeny(null) }, { deny: true });
   const approveMutation = useUpdateUser();
 
   const openAdd = () => setModal({ mode: "add", data: { ...blankForm } });
@@ -102,6 +108,8 @@ export function UsersPage() {
       },
     });
   const openView = (row) => setDrawer(row);
+  // Opens the drawer for ?view=<id> (notification links, e.g. a new FAR account).
+  useViewRecord({ fetchRecord: firstListRow(getUsers, "users"), onOpen: openView });
   const askDelete = (row) => {
     setDeleteError(null);
     setConfirmDelete(row);
@@ -112,9 +120,9 @@ export function UsersPage() {
   };
 
   const askDeny = (row) => setConfirmDeny(row);
-  const confirmDenyAction = () => {
+  const confirmDenyAction = (reason) => {
     if (!confirmDeny) return;
-    denyMutation.mutate(confirmDeny._id);
+    denyMutation.mutate({ id: confirmDeny._id, reason });
   };
 
   const askApprove = (row) => {
@@ -156,7 +164,7 @@ export function UsersPage() {
       />
 
       {isError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {error?.response?.data?.message ||
             error?.message ||
             "Failed to load users"}
@@ -170,6 +178,10 @@ export function UsersPage() {
         loading={isLoading}
         data={rows}
         filters={[
+          archiveFilter(archived, (value) => {
+            setPage(1);
+            setArchived(value);
+          }),
           {
             key: "role",
             label: "Role",
@@ -225,7 +237,11 @@ export function UsersPage() {
             header: "Status",
             cell: (r) => (
               <>
-                {!r.isVerified ? (
+                {archived ? (
+                  <StatusPill tone="neutral">Archived</StatusPill>
+                ) : r.emailVerifiedAt === null ? (
+                  <StatusPill tone="warning">Email unverified</StatusPill>
+                ) : !r.isVerified ? (
                   <StatusPill tone="warning">Pending</StatusPill>
                 ) : (
                   <StatusPill tone="success">Active</StatusPill>
@@ -238,11 +254,21 @@ export function UsersPage() {
             header: "",
             align: "right",
             cell: (r) => {
+              if (archived) {
+                return (
+                  <RowActions
+                    archived
+                    onView={() => openView(r)}
+                    onRestore={() => restore.ask(r._id, r.fullname || r.email)}
+                  />
+                );
+              }
               const needsReview = r.role === "far" && !r.isVerified;
               return needsReview ? (
                 <RowActions
                   onView={() => openView(r)}
-                  onApprove={() => askApprove(r)}
+                  // Approval waits until they've opened the emailed verification link.
+                  onApprove={r.emailVerifiedAt === null ? undefined : () => askApprove(r)}
                   onDeny={() => askDeny(r)}
                 />
               ) : (
@@ -266,6 +292,7 @@ export function UsersPage() {
         />
       )}
       {drawer && <UserDrawer row={drawer} onClose={() => setDrawer(null)} />}
+      {restore.modal}
       {confirmDelete && (
         <DeleteConfirmModal
           id={confirmDelete._id}
@@ -290,10 +317,10 @@ export function UsersPage() {
       )}
       {confirmDeny && (
         <DenyConfirmModal
-          id={confirmDeny._id}
           name={confirmDeny.fullname}
           busy={denyMutation.isPending}
-          onCancel={() => setConfirmDeny(null)}
+          serverError={denyMutation.error ? getErrorMessage(denyMutation.error) : null}
+          onCancel={() => { denyMutation.reset(); setConfirmDeny(null); }}
           onConfirm={confirmDenyAction}
         />
       )}
@@ -342,7 +369,7 @@ function ApproveConfirmModal({
         </p>
 
         {error && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-left text-sm text-red-600">
+          <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-left text-sm text-red-600 dark:text-danger">
             {error}
           </div>
         )}
@@ -380,7 +407,18 @@ function ApproveConfirmModal({
 }
 
 /* ---------------- Deny Confirmation Modal ---------------- */
-function DenyConfirmModal({ id, name, busy, onCancel, onConfirm }) {
+// The reason is required and goes into the email the FAR receives.
+function DenyConfirmModal({ name, busy, serverError, onCancel, onConfirm }) {
+  const [reason, setReason] = useState("");
+  const [error, setError] = useState(null);
+  const submit = () => {
+    const result = denyRemarksSchema.safeParse({ remarks: reason });
+    if (!result.success) {
+      setError(result.error.issues[0].message.replace("Remarks", "Reason"));
+      return;
+    }
+    onConfirm(result.data.remarks);
+  };
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-foreground-40 p-4"
@@ -401,11 +439,31 @@ function DenyConfirmModal({ id, name, busy, onCancel, onConfirm }) {
           <strong className="text-foreground">{name}</strong>. They will need to
           register again to request access.
         </p>
+        <div className="mb-4 text-left">
+          <Field label="Reason for denial" error={error}>
+            <textarea
+              value={reason}
+              onChange={(e) => {
+                setReason(e.target.value);
+                if (error) setError(null);
+              }}
+              placeholder="e.g., Not a member of a registered association"
+              rows={3}
+              maxLength={500}
+              disabled={busy}
+              className="w-full resize-y border border-border bg-surface px-3 py-2.5 text-sm text-foreground outline-none placeholder:text-secondary focus:border-foreground"
+            />
+          </Field>
+          <p className="mt-1 text-xs text-secondary">The applicant will see this reason in their email.</p>
+        </div>
+        {serverError && (
+          <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 dark:bg-danger-10 dark:text-danger">{serverError}</p>
+        )}
         <div className="flex items-center justify-center gap-2">
           <Button variant="outline" onClick={onCancel} disabled={busy}>
             Cancel
           </Button>
-          <Button variant="danger" onClick={onConfirm} disabled={busy}>
+          <Button variant="danger" onClick={submit} disabled={busy}>
             {busy ? "Denying…" : "Deny"}
           </Button>
         </div>

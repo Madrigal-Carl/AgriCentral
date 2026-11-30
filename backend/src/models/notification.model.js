@@ -14,7 +14,7 @@ const notificationSchema = new mongoose.Schema(
         },
         entityType: {
             type: String,
-            enum: ["farm", "farmer", "livestock", "equipment", "crop", "report", "request", "maintenance"],
+            enum: ["farm", "farmer", "livestock", "equipment", "crop", "report", "request", "maintenance", "user"],
             required: true,
         },
         entityId: {

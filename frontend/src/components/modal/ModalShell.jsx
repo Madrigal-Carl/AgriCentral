@@ -1,4 +1,5 @@
 import { X } from "lucide-react";
+import { useT } from "@/i18n";
 
 export function ModalShell({
   title,
@@ -8,6 +9,7 @@ export function ModalShell({
   footer,
   maxWidth = "max-w-lg",
 }) {
+  const t = useT();
   return (
     <div
       className="fixed inset-0 z-50 flex items-center justify-center bg-foreground-40 p-4"
@@ -19,9 +21,9 @@ export function ModalShell({
       >
         <div className="flex shrink-0 items-center justify-between border-b border-border px-6 py-4">
           <div>
-            {eyebrow && <div className="label-eyebrow mb-1">{eyebrow}</div>}
+            {eyebrow && <div className="label-eyebrow mb-1">{t(eyebrow)}</div>}
             <h2 className="font-display text-xl tracking-tight text-foreground">
-              {title}
+              {t(title)}
             </h2>
           </div>
           <button

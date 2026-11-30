@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { archivedQuery } from "./common.schema.js";
 import { referenceIdSchema } from "./maintenance.schema.js";
 import { BLOCKED_CONDITIONS } from "../utils/assignment.js";
 
@@ -64,6 +65,7 @@ export const livestockIdParamSchema = z.object({
 });
 
 export const getLivestocksQuerySchema = z.object({
+    archived: archivedQuery,
     // One record by id (opening a notification's record); role scoping still applies.
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid record id").optional(),
     condition: z.enum(CONDITIONS).optional(),

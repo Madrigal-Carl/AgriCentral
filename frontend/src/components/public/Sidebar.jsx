@@ -3,13 +3,19 @@ import { X } from "lucide-react";
 import logoAsset from "@/assets/logo.png";
 
 import { getNavSectionsForRole } from "@/constants/navigation";
+import { canOpenPage } from "@/constants/permissions";
 import useAuth from "@/hooks/useAuth";
+import { useT } from "@/i18n";
 
 export function Sidebar({ open, onClose }) {
-  const { user, initial } = useAuth();
+  const { user, initial, permissions } = useAuth();
+  const t = useT();
   const { pathname } = useLocation();
 
-  const navSections = getNavSectionsForRole(user?.role);
+  // Admins can change role permissions, so hide pages the role can no longer open.
+  const navSections = getNavSectionsForRole(user?.role)
+    .map((group) => ({ ...group, items: group.items.filter((item) => canOpenPage(item.to, permissions)) }))
+    .filter((group) => group.items.length);
 
   const isActive = (to, exact) =>
     exact ? pathname === to : pathname === to || pathname.startsWith(to + "/");
@@ -38,7 +44,7 @@ export function Sidebar({ open, onClose }) {
               alt="AgriCentral"
               className="h-5 w-5 object-contain sm:h-6 sm:w-6"
             />
-            <span className="text-[15px] font-semibold tracking-tight text-ink sm:text-[17px]">
+            <span className="text-[15px] font-semibold tracking-tight text-foreground sm:text-[17px]">
               AgriCentral
             </span>
           </div>
@@ -55,7 +61,7 @@ export function Sidebar({ open, onClose }) {
         <nav className="flex-1 overflow-y-auto px-3 py-5">
           {navSections.map((group) => (
             <div key={group.label} className="mb-5">
-              <div className="label-eyebrow px-3 pb-2">{group.label}</div>
+              <div className="label-eyebrow px-3 pb-2">{t(group.label)}</div>
               <ul className="space-y-0.5">
                 {group.items.map((item) => {
                   const active = isActive(item.to, item.exact);
@@ -82,7 +88,7 @@ export function Sidebar({ open, onClose }) {
                           ].join(" ")}
                           strokeWidth={active ? 2.5 : 2}
                         />
-                        <span className="truncate">{item.label}</span>
+                        <span className="min-w-0 break-words leading-snug">{t(item.label)}</span>
                       </Link>
                     </li>
                   );

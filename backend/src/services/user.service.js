@@ -3,6 +3,8 @@ import User from "../models/user.model.js";
 import Association from "../models/association.model.js";
 import emailQueue from "../queues/email.queue.js";
 import { EMAIL_JOBS } from "../queues/email.jobs.js";
+import { notifyAdminsOfNewFar } from "./notification.service.js";
+import { isEmailUnverified, sendVerificationEmail } from "./emailVerification.service.js";
 
 const SALT_ROUNDS = 10;
 
@@ -31,7 +33,7 @@ const resolveAssociation = async (role, associationId, userId) => {
     return associationId;
 };
 
-export const createUser = async (data) => {
+export const createUser = async (data, actorId = null) => {
     const { password, association, ...rest } = data;
 
     const existing = await User.findOne({ email: rest.email });
@@ -44,20 +46,26 @@ export const createUser = async (data) => {
     const role = rest.role ?? "far";
     const resolvedAssociationId = await resolveAssociation(role, association, null);
 
+    // Admin-made accounts verify their email too before the first sign-in.
     const user = await User.create({
         ...rest,
         password: hashedPassword,
+        emailVerifiedAt: null,
     });
 
     if (resolvedAssociationId) {
         await Association.findByIdAndUpdate(resolvedAssociationId, { $set: { user: user._id } });
     }
 
+    await notifyAdminsOfNewFar(user, actorId).catch((error) => console.error("New FAR notification failed:", error));
+    await sendVerificationEmail(user, { adminCreated: true })
+        .catch((error) => console.error("Verification email failed to queue:", error));
+
     return user;
 };
 
 export const updateUser = async (id, data, actor) => {
-    let { password, association, ...rest } = data;
+    let { password, currentPassword, association, ...rest } = data;
 
     const isAdmin = actor?.role === "admin";
     const isSelf = String(actor?._id) === String(id);
@@ -87,7 +95,7 @@ export const updateUser = async (id, data, actor) => {
         }
     }
 
-    const existingUser = await User.findById(id).select("role isVerified email fullname");
+    const existingUser = await User.findById(id).select("role isVerified email fullname emailVerifiedAt");
 
     if (!existingUser) {
         const notFoundError = new Error("User not found");
@@ -96,6 +104,28 @@ export const updateUser = async (id, data, actor) => {
     }
 
     const updateData = { ...rest };
+
+    // Approving a FAR is only possible once they've proven the email is theirs.
+    if (isAdmin && rest.isVerified === true && !existingUser.isVerified && isEmailUnverified(existingUser)) {
+        const unverified = new Error("This user hasn't verified their email yet");
+        unverified.statusCode = 400;
+        throw unverified;
+    }
+
+    // A new email address has to be verified again before the next sign-in.
+    const emailChanged = Boolean(rest.email) && rest.email !== existingUser.email;
+    if (emailChanged) updateData.emailVerifiedAt = null;
+
+    // Changing your own password needs the current one; an admin resetting someone else's doesn't.
+    if (password && isSelf) {
+        const { password: storedHash } = await User.findById(id).select("+password").lean();
+        if (!currentPassword || !(await bcrypt.compare(currentPassword, storedHash ?? ""))) {
+            const wrongPassword = new Error(currentPassword ? "Current password is incorrect" : "Enter your current password");
+            wrongPassword.statusCode = 400;
+            wrongPassword.field = "currentPassword";
+            throw wrongPassword;
+        }
+    }
 
     if (password) {
         updateData.password = await bcrypt.hash(password, SALT_ROUNDS);
@@ -137,6 +167,10 @@ export const updateUser = async (id, data, actor) => {
         }
     }
 
+    if (emailChanged) {
+        await sendVerificationEmail(user).catch((error) => console.error("Verification email failed to queue:", error));
+    }
+
     const resolvedRole = rest.role ?? existingUser.role;
     const justVerified =
         isAdmin && data.isVerified === true && existingUser.isVerified !== true;
@@ -154,23 +188,57 @@ export const updateUser = async (id, data, actor) => {
     return user;
 };
 
-export const deleteUser = async (id) => {
-    const user = await User.findByIdAndDelete(id);
+const httpError = (statusCode, message) => Object.assign(new Error(message), { statusCode });
 
-    if (!user) {
-        const notFoundError = new Error("User not found");
-        notFoundError.statusCode = 404;
-        throw notFoundError;
-    }
+/** Archive (soft delete): the user can't sign in, and a FAR's association is freed for someone else. */
+export const deleteUser = async (id, actorId) => {
+    if (String(id) === String(actorId)) throw httpError(400, "You can't archive your own account");
+    const user = await User.findOne({ _id: id, deletedAt: null });
+    if (!user) throw httpError(404, "User not found");
 
+    const association = await Association.findOne({ user: id, deletedAt: null }).select("_id");
     await Association.updateMany({ user: id }, { $unset: { user: "" } });
-
+    user.deletedAt = new Date();
+    user.previousAssociation = association?._id ?? null;
+    await user.save();
     return user;
 };
 
-export const getUsers = async ({ role, search, all, page, limit }) => {
-    const filter = { role: { $ne: "admin" } };
+/** Restore an archived user, relinking a FAR's old association when nobody has taken it since. */
+export const restoreUser = async (id) => {
+    const user = await User.findOne({ _id: id, deletedAt: { $ne: null } });
+    if (!user) throw httpError(404, "Archived user not found");
 
+    if (user.previousAssociation) {
+        await Association.updateOne(
+            { _id: user.previousAssociation, deletedAt: null, user: null },
+            { $set: { user: user._id } },
+        );
+    }
+    user.deletedAt = null;
+    user.previousAssociation = null;
+    await user.save();
+    return user;
+};
+
+/** Deny a pending FAR sign-up: removed for good, so they can register again with the same email. */
+export const denyUser = async (id, reason) => {
+    const user = await User.findOneAndDelete({ _id: id, role: "far", isVerified: false, deletedAt: null });
+    if (!user) throw httpError(404, "Pending registration not found");
+    await Association.updateMany({ user: id }, { $unset: { user: "" } });
+    // Only a verified address hears back; an unverified one may not belong to whoever signed up.
+    if (!isEmailUnverified(user)) {
+        await emailQueue
+            .add(EMAIL_JOBS.ACCOUNT_DENIED, { type: EMAIL_JOBS.ACCOUNT_DENIED, data: { to: user.email, name: user.fullname, reason } })
+            .catch((error) => console.error("Denial email failed to queue:", error));
+    }
+    return user;
+};
+
+export const getUsers = async ({ id, role, search, all, page, limit, archived = false }) => {
+    const filter = { role: { $ne: "admin" }, deletedAt: archived ? { $ne: null } : null };
+
+    if (id) filter._id = id;
     if (role) filter.role = role;
 
     if (search) {

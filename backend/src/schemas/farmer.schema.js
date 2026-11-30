@@ -1,4 +1,6 @@
 import { z } from "zod";
+import { archivedQuery } from "./common.schema.js";
+import { BIRTH_DATE_MESSAGE, isPastDay } from "./rules.js";
 import { referenceIdSchema } from "./maintenance.schema.js";
 
 const POSITIONS = [
@@ -57,7 +59,7 @@ export const createFarmerSchema = z.object({
     birthDate: z.coerce.date({
         required_error: "Birth date is required",
         invalid_type_error: "Invalid birth date",
-    }),
+    }).refine(isPastDay, BIRTH_DATE_MESSAGE),
     municipality: referenceIdSchema,
     barangay: referenceIdSchema,
     street: z.string().trim().max(200).optional(),
@@ -82,6 +84,7 @@ export const farmerIdParamSchema = z.object({
 });
 
 export const getFarmersQuerySchema = z.object({
+    archived: archivedQuery,
     // One record by id (opening a notification's record); role scoping still applies.
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid record id").optional(),
     status: z.enum(STATUSES).optional(),

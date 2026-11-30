@@ -17,6 +17,7 @@ import {
     DISPOSITIONS,
     PLANTING_METHODS,
     PRODUCTION_UNITS,
+    LOSS_UNITS,
     QUALITY_GRADES,
     SEED_CLASSES,
     SEED_OWNERSHIPS,
@@ -59,7 +60,9 @@ const stageDataSchema = new mongoose.Schema(
         damageReasonOther: { type: String, trim: true, maxlength: 100 },
         dateOccurred: Date,
         areaAffectedHa: { type: Number, min: 0 },
-        estimatedLossKg: { type: Number, min: 0 },
+        estimatedLossValue: { type: Number, min: 0 },
+        estimatedLossUnit: { type: String, enum: LOSS_UNITS },
+        estimatedLossKg: { type: Number, min: 0 }, // derived from value + unit; empty for pieces
         estimatedLossPesos: { type: Number, min: 0 },
     },
     { _id: false }

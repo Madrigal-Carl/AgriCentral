@@ -68,7 +68,7 @@ export function AssociationModal({
     >
       <form id="association-form" onSubmit={handleSubmit(onSubmit)} className="grid grid-cols-1 gap-4">
         {submitError && (
-          <div className="rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
             {submitError}
           </div>
         )}

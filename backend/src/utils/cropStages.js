@@ -1,18 +1,18 @@
 // Canonical crop stage vocabulary. Mirrored in frontend constants/data.js.
-export const CROP_STAGES = ["newly_planted", "flowering", "reproductive", "vegetative", "harvested", "damaged"];
+export const CROP_STAGES = ["newly_planted", "vegetative", "flowering", "reproductive", "harvested", "damaged"];
 
 export const CROP_STAGE_LABELS = {
     newly_planted: "Newly Planted",
+    vegetative: "Vegetative",
     flowering: "Flowering",
     reproductive: "Reproductive",
-    vegetative: "Vegetative",
     harvested: "Harvested",
     damaged: "Damaged",
 };
 
 // Farm.crops[].quantities stores `planted` plus these five stages. Newly
 // planted is derived (planted minus the five) and never stored.
-export const STORED_STAGE_KEYS = ["flowering", "reproductive", "vegetative", "harvested", "damaged"];
+export const STORED_STAGE_KEYS = ["vegetative", "flowering", "reproductive", "harvested", "damaged"];
 export const FARM_CROP_QUANTITY_KEYS = ["planted", ...STORED_STAGE_KEYS];
 
 /* ---------------- Legacy mapper (the only place old names live) ---------------- */

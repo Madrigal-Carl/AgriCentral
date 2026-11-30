@@ -2,6 +2,9 @@ import { Worker } from "bullmq";
 import { valkeyConnection } from "../../config/valkey.js";
 import { sendEmail } from "../../services/email.service.js";
 import { EMAIL_JOBS } from "../email.jobs.js";
+import { accountPendingTemplate } from "../../templates/email/account-pending.template.js";
+import { accountDeniedTemplate } from "../../templates/email/account-denied.template.js";
+import { verifyEmailTemplate } from "../../templates/email/verify-email.template.js";
 import { accountApprovedTemplate } from "../../templates/email/account-approved.template.js";
 import { requestApprovedTemplate } from "../../templates/email/request-approved.template.js";
 import { requestReleasedTemplate } from "../../templates/email/request-released.template.js";
@@ -17,6 +20,45 @@ const emailWorker = new Worker(
     const { type, data } = job.data;
 
     const handlers = {
+      // The link arrives encrypted and is only opened here; provider errors are reduced to a status
+      // so the link never reaches the logs.
+      [EMAIL_JOBS.VERIFY_EMAIL]: async () => {
+        const link = openOtp(data.sealedLink);
+        try {
+          return await sendEmail({
+            to: data.to,
+            subject: "Verify your AgriCentral email",
+            html: verifyEmailTemplate({
+              name: data.name,
+              link,
+              adminCreated: data.adminCreated,
+              expiresInHours: data.expiresInHours,
+            }),
+            text: `Hi ${data.name || "there"}, confirm your email for AgriCentral by opening this link: ${link} (it expires in ${data.expiresInHours} hours).`,
+          });
+        } catch (err) {
+          throw new Error(`Verification email failed (status ${err?.statusCode ?? err?.status ?? "unknown"})`);
+        }
+      },
+
+      [EMAIL_JOBS.ACCOUNT_DENIED]: async () => {
+        return sendEmail({
+          to: data.to,
+          subject: "Your AgriCentral registration was not approved",
+          html: accountDeniedTemplate({ name: data.name, reason: data.reason }),
+          text: `Hi ${data.name || "there"}, an administrator did not approve your AgriCentral FAR registration.${data.reason ? `\n\nReason: ${data.reason}\n\n` : " "}If you think this was a mistake, contact your local agriculture office; you may sign up again.`,
+        });
+      },
+
+      [EMAIL_JOBS.ACCOUNT_PENDING]: async () => {
+        return sendEmail({
+          to: data.to,
+          subject: "Welcome to AgriCentral — your account is waiting for approval",
+          html: accountPendingTemplate({ name: data.name }),
+          text: `Hi ${data.name || "there"}, thank you for creating your AgriCentral FAR account. An administrator will review it before you can sign in, and we'll email you once it's approved.`,
+        });
+      },
+
       [EMAIL_JOBS.ACCOUNT_APPROVED]: async () => {
         return sendEmail({
           to: data.to,

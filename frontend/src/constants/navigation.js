@@ -1,4 +1,4 @@
-import { LayoutGrid, Users, Wheat, Tractor, Beef, Map, FileText, UserCircle2, Settings, Settings2, ClipboardList, UserCog, BarChart3, Building2, Carrot } from "lucide-react";
+import { LayoutGrid, Users, Wheat, Tractor, Beef, Map, FileText, UserCircle2, Settings, Settings2, ClipboardList, UserCog, ShieldCheck, BarChart3, Building2, Carrot } from "lucide-react";
 
 /* ---------------- FAR ---------------- */
 export const farNavSections = [
@@ -486,6 +486,7 @@ export const adminNavSections = [
     {
         label: "Settings",
         items: [
+            { to: "/admin/roles", label: "Roles & Permissions", icon: ShieldCheck },
             { to: "/admin/maintenance", label: "Maintenance", icon: Settings2 },
             {
                 to: "/admin/settings",
@@ -542,6 +543,7 @@ export const adminBreadcrumbs = {
         group: "Settings",
         label: "Settings",
     },
+    "/admin/roles": { group: "Settings", label: "Roles & Permissions" },
     "/admin/farm-maps": {
         group: "Mapping",
         label: "Farm Map",

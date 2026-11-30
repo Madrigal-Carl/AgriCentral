@@ -12,8 +12,18 @@ export function RowActions({
   onRelease,
   onChangeDecision,
   onRestore,
+  archived = false,
 }) {
   const isReview = Boolean(onApprove || onDeny);
+
+  if (archived) {
+    return (
+      <div className={ROW_ACTIONS_CLASS}>
+        {onView && <TextButton label="View" onClick={onView} />}
+        {onRestore && <TextButton label="Restore" tone="success" onClick={onRestore} />}
+      </div>
+    );
+  }
 
   if (isReview) {
     return (

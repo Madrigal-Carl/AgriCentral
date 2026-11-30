@@ -3,6 +3,7 @@ import {
     createFarmerOwnedCrop,
     updateCrop,
     deleteCrop,
+    restoreCrop,
     getCrops,
     distributeCrop,
 } from "../services/crop.service.js";
@@ -59,6 +60,14 @@ export const distributeCropHandler = asyncHandler(async (req, res) => {
 
     return res.status(200).json({
         message: "Crop marked as distributed successfully",
+        crop,
+    });
+});
+export const restoreCropHandler = asyncHandler(async (req, res) => {
+    const crop = await restoreCrop(req.params.id);
+
+    return res.status(200).json({
+        message: "Crop restored successfully",
         crop,
     });
 });

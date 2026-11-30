@@ -3,36 +3,29 @@ import {
     createAssociationHandler,
     updateAssociationHandler,
     deleteAssociationHandler,
+    restoreAssociationHandler,
     getAssociationsHandler,
     getAvailableAssociationsHandler,
 } from "../controllers/association.controller.js";
 import {
-    validateCreateAssociation,
-    validateUpdateAssociation,
-    validateAssociationIdParam,
-    validateGetAssociationsQuery,
-    validateGetAvailableAssociationsQuery,
-} from "../validators/association.validator.js";
-import { authenticated, allowRoles } from "../middlewares/auth.middleware.js";
+    createAssociationSchema,
+    updateAssociationSchema,
+    associationIdParamSchema,
+    getAssociationsQuerySchema,
+    getAvailableAssociationsQuerySchema,
+} from "../schemas/association.schema.js";
+import { authenticated } from "../middlewares/auth.middleware.js";
+import { can } from "../middlewares/permission.middleware.js";
+import { validate } from "../middlewares/validate.js";
 
 const router = express.Router();
+const params = associationIdParamSchema;
 
-router.get(
-    "/available",
-    authenticated,
-    allowRoles("far", "aew", "coordinator", "governor", "head", "admin"),
-    validateGetAvailableAssociationsQuery,
-    getAvailableAssociationsHandler,
-);
-router.get(
-    "/",
-    authenticated,
-    allowRoles("far", "aew", "coordinator", "governor", "head", "admin"),
-    validateGetAssociationsQuery,
-    getAssociationsHandler,
-);
-router.post("/", authenticated, allowRoles("aew", "coordinator", "admin"), validateCreateAssociation, createAssociationHandler);
-router.patch("/:id", authenticated, allowRoles("aew", "coordinator", "admin"), validateAssociationIdParam, validateUpdateAssociation, updateAssociationHandler);
-router.delete("/:id", authenticated, allowRoles("aew", "coordinator", "admin"), validateAssociationIdParam, deleteAssociationHandler);
+router.get("/available", authenticated, can("associations.view"), validate({ query: getAvailableAssociationsQuerySchema }), getAvailableAssociationsHandler);
+router.get("/", authenticated, can("associations.view"), validate({ query: getAssociationsQuerySchema }), getAssociationsHandler);
+router.post("/", authenticated, can("associations.manage"), validate({ body: createAssociationSchema }), createAssociationHandler);
+router.patch("/:id", authenticated, can("associations.manage"), validate({ params, body: updateAssociationSchema }), updateAssociationHandler);
+router.delete("/:id", authenticated, can("associations.manage"), validate({ params }), deleteAssociationHandler);
+router.post("/:id/restore", authenticated, can("associations.manage"), validate({ params }), restoreAssociationHandler);
 
 export default router;

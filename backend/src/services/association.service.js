@@ -167,8 +167,8 @@ const attachMembers = async (associations) => {
     });
 };
 
-export const getAssociations = async ({ search, all, page, limit, includeDeleted = false }) => {
-    const filter = includeDeleted ? {} : { deletedAt: null };
+export const getAssociations = async ({ search, all, page, limit, archived = false }) => {
+    const filter = { deletedAt: archived ? { $ne: null } : null };
 
     if (search) {
         filter.name = new RegExp(escapeRegex(search), "i");

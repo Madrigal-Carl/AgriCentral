@@ -95,7 +95,9 @@ function stageRows(stage, d = {}) {
         ["Damage Reason", optionLabel("damageReason", d.damageReason, d.damageReasonOther)],
         ["Date Occurred", fmtStageDate(d.dateOccurred)],
         ["Area Affected", fmtNumber(d.areaAffectedHa, "ha")],
-        ["Estimated Loss (kg)", fmtNumber(d.estimatedLossKg, "kg")],
+        ["Estimated Loss", d.estimatedLossValue != null
+          ? fmtNumber(d.estimatedLossValue, d.estimatedLossUnit ?? "kg")
+          : fmtNumber(d.estimatedLossKg, "kg")],
         ["Estimated Loss (₱)", fmtNumber(d.estimatedLossPesos, "₱")],
       ];
     default:

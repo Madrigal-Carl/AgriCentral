@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { archivedQuery } from "./common.schema.js";
 import { referenceIdSchema } from "./maintenance.schema.js";
 import { stageQuantityTotal } from "../utils/cropStages.js";
 
@@ -102,6 +103,7 @@ export const farmIdParamSchema = z.object({
 });
 
 export const getFarmsQuerySchema = z.object({
+    archived: archivedQuery,
     // One record by id (opening a notification's record); role scoping still applies.
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid record id").optional(),
     search: z.string().trim().min(1).max(100).optional(),

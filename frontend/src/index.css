@@ -48,6 +48,45 @@
     --warning: #f59e0b;
   }
 
+  /* Dark mode: same tokens, dark values. theme/index.js toggles the class on <html>. */
+  .dark {
+    color-scheme: dark;
+    --background: #0b0f0d;
+    --surface: #141a17;
+    --foreground: #e8ece9;
+    --foreground-40: rgba(0, 0, 0, 0.6);
+    --card: #141a17;
+    --card-foreground: #e8ece9;
+    --popover: #19201c;
+    --popover-foreground: #e8ece9;
+    --primary: #e8ece9;
+    --primary-foreground: #0b0f0d;
+    --secondary: #9aa59f;
+    --secondary-foreground: #0b0f0d;
+    --muted-30: rgba(28, 36, 32, 0.5);
+    --muted-40: #1c2420;
+    --muted-foreground: #9aa59f;
+    --accent: #12b981;
+    --accent-foreground: #04140d;
+    --accent-soft: #123526;
+    --danger: #f2625f;
+    --danger-10: rgba(242, 98, 95, 0.15);
+    --danger-foreground: #ffffff;
+    --border: #26312b;
+    --input: #26312b;
+    --ring: #e8ece9;
+    --sidebar: #141a17;
+    --sidebar-foreground: #e8ece9;
+    --sidebar-primary: #e8ece9;
+    --sidebar-primary-foreground: #0b0f0d;
+    --sidebar-accent: #12b981;
+    --sidebar-accent-foreground: #04140d;
+    --sidebar-border: #26312b;
+    --sidebar-ring: #e8ece9;
+    --success: #12b981;
+    --warning: #f5b544;
+  }
+
   html {
     font-size: 17.5px;
     font-family: "Poppins", ui-sans-serif, system-ui, sans-serif;

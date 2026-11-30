@@ -2,6 +2,7 @@ import {
     createEquipment,
     updateEquipment,
     deleteEquipment,
+    restoreEquipment,
     getEquipments,
     getAvailableEquipments,
 } from "../services/equipment.service.js";
@@ -50,5 +51,13 @@ export const getAvailableEquipmentsHandler = asyncHandler(async (req, res) => {
     return res.status(200).json({
         message: "Available equipment fetched successfully",
         equipments,
+    });
+});
+export const restoreEquipmentHandler = asyncHandler(async (req, res) => {
+    const equipment = await restoreEquipment(req.params.id);
+
+    return res.status(200).json({
+        message: "Equipment restored successfully",
+        equipment,
     });
 });

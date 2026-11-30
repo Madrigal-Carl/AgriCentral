@@ -1,4 +1,5 @@
 import { useState, useMemo } from "react";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
 import { Plus } from "lucide-react";
 
 import {
@@ -33,11 +34,14 @@ export function CropsPage() {
 
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("crops");
   const limit = 10;
 
   const filters = {
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     ...(search ? { search } : {}),
   };
 
@@ -126,8 +130,10 @@ export function CropsPage() {
         }
       />
 
+      {restore.modal}
+
       {isError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {error?.response?.data?.message ||
             error?.message ||
             "Failed to load crops"}
@@ -142,6 +148,12 @@ export function CropsPage() {
           setSearch(v);
         }}
         loading={isLoading}
+        filters={[
+          archiveFilter(archived, (value) => {
+            setPage(1);
+            setArchived(value);
+          }),
+        ]}
         data={rows}
         pagination={
           pagination
@@ -191,6 +203,8 @@ export function CropsPage() {
             align: "right",
             cell: (r) => (
               <RowActions
+                archived={archived}
+                onRestore={archived && capabilities.restore ? () => restore.ask(r._id, r.name) : undefined}
                 onView={() => openView(r)}
                 onEdit={
                   capabilities.edit && !r.isDistributed
@@ -251,7 +265,7 @@ export function CropsPage() {
       )}
 
       {distributeError && (
-        <div className="fixed bottom-4 right-4 z-50 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600 shadow-lg">
+        <div className="fixed bottom-4 right-4 z-50 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger shadow-lg">
           {distributeError}
         </div>
       )}

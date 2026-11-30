@@ -2,6 +2,7 @@ import {
     createLivestock,
     updateLivestock,
     deleteLivestock,
+    restoreLivestock,
     getLivestocks,
     getAvailableLivestocks,
     getLivestock,
@@ -63,4 +64,13 @@ export const getLivestockHandler = asyncHandler(async (req, res) => {
 export const getLivestockMothersHandler = asyncHandler(async (req, res) => {
     const livestocks = await getEligibleLivestockMothers(req.query, req.user);
     res.status(200).json({ message: "Eligible mothers fetched successfully", livestocks });
+});
+
+export const restoreLivestockHandler = asyncHandler(async (req, res) => {
+    const livestock = await restoreLivestock(req.params.id);
+
+    return res.status(200).json({
+        message: "Livestock restored successfully",
+        livestock,
+    });
 });

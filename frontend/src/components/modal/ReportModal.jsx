@@ -34,8 +34,10 @@ import {
   DISPOSITION_OPTIONS,
   DAMAGE_REASON_OPTIONS,
   PRODUCTION_UNIT_OPTIONS,
+  LOSS_UNIT_OPTIONS,
   STAGE_FIELDS,
   reproductiveSubStagesFor,
+  normalizeStageData,
   toProductionKg,
 } from "@/constants/cropStageFields";
 import {
@@ -48,6 +50,7 @@ import { useFarms } from "@/hooks/useFarms";
 import { useLivestocks } from "@/hooks/useLivestocks";
 import { useFarmers, useFarmersByAssociationId } from "@/hooks/useFarmers";
 import { useEquipments } from "@/hooks/useEquipments";
+import { useT } from "@/i18n";
 
 const ENTITY_TYPE_OPTIONS = [
   { value: "farm", label: "Crop" },
@@ -71,6 +74,7 @@ const todayLocal = () =>
 // seed ownership follows the selected crop (shown read-only).
 const stageDefaults = (stage, crop) => ({
   ...(stage === "harvested" ? { totalProductionUnit: "kg" } : {}),
+  ...(stage === "damaged" ? { estimatedLossUnit: "kg" } : {}),
   ...(stage === "newly_planted" ? { seedOwnership: crop ? (crop.ownership ?? "government") : "" } : {}),
 });
 
@@ -97,14 +101,15 @@ const blankValues = () => ({
 const DATE_FIELDS = new Set(["datePlanted", "expectedHarvestDate", "dateStarted", "dateObserved", "dateHarvested", "dateOccurred"]);
 
 // Stored stage data onto form values (dates as YYYY-MM-DD).
+// normalizeStageData turns an older kg-only loss into value + unit.
 const toFormStageData = (stage, data = {}) => Object.fromEntries(
-  (STAGE_FIELDS[stage] ?? []).filter((field) => data[field] != null)
-    .map((field) => [field, DATE_FIELDS.has(field) ? String(data[field]).slice(0, 10) : data[field]]),
+  Object.entries(normalizeStageData(stage, data ?? {}))
+    .map(([field, value]) => [field, DATE_FIELDS.has(field) ? String(value).slice(0, 10) : value]),
 );
 
 // Form stage values onto the payload: only the stage's own, filled fields.
 const toPayloadStageData = (stage, data = {}) => Object.fromEntries(
-  (STAGE_FIELDS[stage] ?? []).filter((field) => field !== "totalProductionKg")
+  (STAGE_FIELDS[stage] ?? []).filter((field) => field !== "totalProductionKg" && field !== "estimatedLossKg")
     .map((field) => [field, typeof data[field] === "string" ? data[field].trim() : data[field]])
     .filter(([, value]) => value !== undefined && value !== null && value !== "" && !Number.isNaN(value)),
 );
@@ -160,6 +165,7 @@ const placeholderBox = (text) => (
 );
 
 export function ReportModal({ mode, initial, onClose, onSave }) {
+  const t = useT();
   const { role, user } = useAuth();
   const isFar = role === "far";
   const isEdit = mode === "edit";
@@ -525,20 +531,19 @@ export function ReportModal({ mode, initial, onClose, onSave }) {
   /* ---------- Stage field helpers ---------- */
   const today = todayLocal();
   const stageError = (name) => errors.stageData?.[name]?.message;
-  const numberInput = (name, { unit, step = "any", onChange } = {}) => (
-    <div className="flex items-center gap-1">
-      <TextInput
-        type="number"
-        min="0"
-        step={step}
-        className="min-w-0"
-        {...register(`stageData.${name}`, { setValueAs: toNumber, ...(onChange ? { onChange } : {}) })}
-      />
-      {unit && <span className="shrink-0 text-xs text-secondary">{unit}</span>}
-    </div>
+  const numberInput = (name, { step = "any", onChange } = {}) => (
+    <TextInput
+      type="number"
+      min="0"
+      step={step}
+      {...register(`stageData.${name}`, { setValueAs: toNumber, ...(onChange ? { onChange } : {}) })}
+    />
   );
-  const numberField = (name, label, options = {}) => (
-    <Field key={name} label={label} error={stageError(name)}>{numberInput(name, options)}</Field>
+  // The unit sits in the label, e.g. "Area Planted (ha)", "Estimated Loss (₱)".
+  const numberField = (name, label, { unit, ...options } = {}) => (
+    <Field key={name} label={unit ? `${t(label)} (${unit})` : label} error={stageError(name)}>
+      {numberInput(name, options)}
+    </Field>
   );
   // Dates cannot be in the future (except the expected harvest date).
   const dateField = (name, label, { allowFuture = false, min } = {}) => (
@@ -651,7 +656,28 @@ export function ReportModal({ mode, initial, onClose, onSave }) {
           stageData.damageReason === "other" && otherField("damageReasonOther", "Other Damage Reason"),
           dateField("dateOccurred", "Date Occurred"),
           numberField("areaAffectedHa", "Area Affected", { unit: "ha" }),
-          numberField("estimatedLossKg", "Estimated Loss", { unit: "kg" }),
+          <Field
+            key="estimatedLoss"
+            label="Estimated Loss (quantity)"
+            error={stageError("estimatedLossValue") ?? stageError("estimatedLossUnit")}
+          >
+            <div className="flex items-center gap-2">
+              <TextInput
+                type="number"
+                min="0"
+                step="any"
+                className="min-w-0"
+                {...register("stageData.estimatedLossValue", { setValueAs: toNumber })}
+              />
+              <Controller
+                name="stageData.estimatedLossUnit"
+                control={control}
+                render={({ field }) => (
+                  <FullSelect value={field.value ?? "kg"} onChange={field.onChange} options={LOSS_UNIT_OPTIONS} />
+                )}
+              />
+            </div>
+          </Field>,
           numberField("estimatedLossPesos", "Estimated Loss", { unit: "₱" }),
         ];
       default:
@@ -694,7 +720,7 @@ export function ReportModal({ mode, initial, onClose, onSave }) {
     >
       <form id="report-form" onSubmit={handleSubmit(onSubmit)}>
         {submitError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
             {submitError}
           </div>
         )}

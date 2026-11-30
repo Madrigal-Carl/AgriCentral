@@ -297,8 +297,8 @@ const attachHistory = async (crops, associationId) => {
     });
 };
 
-export const getCrops = async ({ id, search, associationId, all, page, limit, includeDeleted = false }) => {
-    const filter = includeDeleted ? { ...GOVERNMENT_CROPS } : { deletedAt: null, ...GOVERNMENT_CROPS };
+export const getCrops = async ({ id, search, associationId, all, page, limit, archived = false }) => {
+    const filter = { deletedAt: archived ? { $ne: null } : null, ...GOVERNMENT_CROPS };
     if (id) filter._id = id;
     if (associationId) {
         filter.association = associationId;

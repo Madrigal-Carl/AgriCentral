@@ -1,9 +1,8 @@
-export const BOAC_CENTER = { lat: 13.4456, lng: 121.8403 };
 
 // Crop stages (mirrors backend utils/cropStages.js).
 export const CROP_STAGE_OPTIONS = [
-    { value: "newly_planted", label: "Newly Planted" }, { value: "flowering", label: "Flowering" },
-    { value: "reproductive", label: "Reproductive" }, { value: "vegetative", label: "Vegetative" },
+    { value: "newly_planted", label: "Newly Planted" }, { value: "vegetative", label: "Vegetative" },
+    { value: "flowering", label: "Flowering" }, { value: "reproductive", label: "Reproductive" },
     { value: "harvested", label: "Harvested" }, { value: "damaged", label: "Damaged" },
 ];
 export const CROP_STAGE_LABEL = Object.fromEntries(CROP_STAGE_OPTIONS.map((o) => [o.value, o.label]));
@@ -16,7 +15,7 @@ export const CROP_STAGE_HEX = {
     vegetative: "#65a30d", harvested: "#166534", damaged: "#dc2626",
 };
 // Farm.crops[].quantities stores `planted` plus these; newly planted is derived.
-export const STORED_CROP_STAGES = ["flowering", "reproductive", "vegetative", "harvested", "damaged"];
+export const STORED_CROP_STAGES = ["vegetative", "flowering", "reproductive", "harvested", "damaged"];
 export const stageQuantityTotal = (quantities) =>
     STORED_CROP_STAGES.reduce((sum, key) => sum + (Number(quantities?.[key]) || 0), 0);
 export const newlyPlantedQuantity = (quantities) =>

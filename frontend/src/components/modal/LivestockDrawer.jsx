@@ -59,7 +59,7 @@ export function LivestockDrawer({ row: initialRow, onClose }) {
         {/* Body */}
         <div className="flex-1 overflow-y-auto px-6 py-6 space-y-6">
           {isLoading && <div className="text-sm text-secondary">Loading livestock…</div>}
-          {isError && <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{getErrorMessage(error, "Failed to load livestock details")}</div>}
+          {isError && <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">{getErrorMessage(error, "Failed to load livestock details")}</div>}
           <Section icon={Info} title="Basic Information">
             <DefList
               items={[

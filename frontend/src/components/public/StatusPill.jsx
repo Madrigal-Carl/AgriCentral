@@ -1,11 +1,14 @@
+import { translateChildren, useT } from "@/i18n";
+
 export function StatusPill({ tone = "neutral", children }) {
+  const t = useT();
   const map = {
     success: "bg-accent-soft text-foreground border-accent",
-    warning: "bg-[#fff7e6] text-foreground border-[#f59e0b]",
-    danger: "bg-[#ffecec] text-foreground border-danger",
+    warning: "bg-[#fff7e6] dark:bg-[#f59e0b]/15 text-foreground border-[#f59e0b]",
+    danger: "bg-[#ffecec] dark:bg-danger-10 text-foreground border-danger",
     neutral: "bg-muted text-foreground border-border",
-    info: "bg-[#e8f1ff] text-foreground border-[#3b82f6]",
-    purple: "bg-[#f3e8ff] text-foreground border-[#8b5cf6]",
+    info: "bg-[#e8f1ff] dark:bg-[#3b82f6]/15 text-foreground border-[#3b82f6]",
+    purple: "bg-[#f3e8ff] dark:bg-[#8b5cf6]/15 text-foreground border-[#8b5cf6]",
   };
   return (
     <span
@@ -26,7 +29,7 @@ export function StatusPill({ tone = "neutral", children }) {
                     : "bg-secondary"
         }`}
       />
-      {children}
+      {translateChildren(t, children)}
     </span>
   );
 }

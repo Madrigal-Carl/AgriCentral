@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
 import { Plus } from "lucide-react";
 import {
   PageHeader,
@@ -64,11 +65,14 @@ export function LivestocksPage() {
   const [health, setHealth] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("livestocks");
   const limit = 10;
 
   const queryFilters = {
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     ...(search ? { search } : {}),
     // Local state/UI copy uses "health"; the backend query schema
     // (getLivestocksQuerySchema) only recognizes "condition" — translate
@@ -196,8 +200,10 @@ export function LivestocksPage() {
         }
       />
 
+      {restore.modal}
+
       {isError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {error?.response?.data?.message ||
             error?.message ||
             "Failed to load livestock"}
@@ -224,6 +230,10 @@ export function LivestocksPage() {
             : undefined
         }
         filters={[
+          archiveFilter(archived, (value) => {
+            setPage(1);
+            setArchived(value);
+          }),
           {
             key: "health",
             label: "Health",
@@ -311,6 +321,8 @@ export function LivestocksPage() {
             cell: (r) =>
               isManagerRole ? (
                 <RowActions
+                  archived={archived}
+                  onRestore={archived && can.restore ? () => restore.ask(r._id, r.propertyNumber) : undefined}
                   onView={() => openView(r)}
                   onEdit={can.edit ? () => openCoordEdit(r) : undefined}
                   onDelete={can.delete ? () => openDelete(r) : undefined}
@@ -363,7 +375,7 @@ export function LivestocksPage() {
       )}
       {deleteRow && can.delete && isManagerRole && (
         <DeleteConfirmModal
-          row={deleteRow}
+          name={deleteRow.propertyNumber}
           onCancel={() => setDeleteRow(null)}
           onConfirm={handleDelete}
         />

@@ -1,77 +1,52 @@
 import { useMemo } from "react";
-import useAuth from "@/hooks/useAuth";
+import useAuthStore from "@/stores/auth.store";
 
-const PERMISSIONS = {
-    maintenance: {
-        admin: { view: true, add: true, edit: true, delete: true, restore: true },
-    },
-    farmers: {
-        far: { view: true, add: true, edit: true, delete: true },
-        aew: { view: true, add: true, edit: true, delete: true },
-        coordinator: { view: true, add: true, edit: true, delete: true },
-        admin: { view: true, add: true, edit: true, delete: true },
-    },
-    farms: {
-        far: { view: true, add: true, edit: true, delete: true },
-        aew: { view: true, add: true, edit: true, delete: true },
-        head: { view: true, add: false, edit: false, delete: false },
-        admin: { view: true, add: true, edit: true, delete: true },
-    },
-    equipments: {
-        far: { view: true, add: false, edit: true, delete: false },
-        aew: { view: true, add: false, edit: false, delete: false },
-        coordinator: { view: true, add: true, edit: true, delete: true },
-        head: { view: true, add: false, edit: false, delete: false },
-        admin: { view: true, add: true, edit: true, delete: true },
-    },
-    livestocks: {
-        far: { view: true, add: false, edit: true, delete: false },
-        aew: { view: true, add: false, edit: false, delete: false },
-        coordinator: { view: true, add: true, edit: true, delete: true },
-        head: { view: true, add: false, edit: false, delete: false },
-        admin: { view: true, add: true, edit: true, delete: true },
-    },
-    requests: {
-        far: { view: true, add: true, edit: true, delete: true, review: false },
-        admin: { view: true, add: false, edit: false, delete: false, review: false },
-        governor: { view: true, add: false, edit: false, delete: false, review: true },
-        head: { view: true, add: false, edit: false, delete: false, review: true },
-        coordinator: { view: true, add: false, edit: false, delete: false, review: true },
-    },
-    reports: {
-        far: { view: true, add: true, edit: true, delete: true, review: false },
-        aew: { view: true, add: true, edit: true, delete: true, review: true },
-        coordinator: { view: true, add: false, edit: false, delete: false, review: true },
-        head: { view: true, add: false, edit: false, delete: false, review: false },
-        governor: { view: true, add: false, edit: false, delete: false, review: false },
-        admin: { view: true, add: false, edit: false, delete: false, review: false },
-    },
-    crops: {
-        far: { view: true, add: false, edit: false, delete: false, distribute: false },
-        aew: { view: true, add: false, edit: false, delete: false, distribute: true },
-        coordinator: { view: true, add: true, edit: true, delete: true, distribute: false },
-        admin: { view: true, add: true, edit: true, delete: true, distribute: false },
-    },
+// Page capability → permission slug (backend constants/permissions.js holds the role → slug map and enforces it).
+// Restoring an archived record needs the same permission as archiving it.
+const CAPABILITY_SLUGS = {
+    maintenance: { view: "maintenance.manage", add: "maintenance.manage", edit: "maintenance.manage", delete: "maintenance.manage", restore: "maintenance.manage" },
+    farmers: { view: "farmers.manage", add: "farmers.manage", edit: "farmers.manage", delete: "farmers.manage", restore: "farmers.manage" },
+    farms: { view: "farms.view", add: "farms.manage", edit: "farms.manage", delete: "farms.manage", restore: "farms.manage" },
+    equipments: { view: "equipments.view", add: "equipments.manage", edit: "equipments.update", delete: "equipments.manage", restore: "equipments.manage" },
+    livestocks: { view: "livestocks.view", add: "livestocks.manage", edit: "livestocks.update", delete: "livestocks.manage", restore: "livestocks.manage" },
+    requests: { view: "requests.view", add: "requests.create", edit: "requests.create", delete: "requests.create", review: "requests.review" },
+    reports: { view: "reports.view", add: "reports.create", edit: "reports.create", delete: "reports.create", review: "reports.review" },
+    crops: { view: "crops.view", add: "crops.manage", edit: "crops.manage", delete: "crops.manage", restore: "crops.manage", distribute: "crops.distribute" },
+    associations: { view: "associations.view", add: "associations.manage", edit: "associations.manage", delete: "associations.manage", restore: "associations.manage" },
+    users: { view: "users.manage", add: "users.manage", edit: "users.manage", delete: "users.manage" },
 };
 
-const DEFAULT_CAPABILITIES = {
-    view: true,
-    add: false,
-    edit: false,
-    delete: false,
-    review: true,
-};
-
-export function getCapabilities(resource, role) {
-    if (resource === "maintenance" && role !== "admin") return { view: false, add: false, edit: false, delete: false, restore: false };
-    const resourceConfig = PERMISSIONS[resource];
-    if (!resourceConfig) return DEFAULT_CAPABILITIES;
-    return resourceConfig[role] ?? DEFAULT_CAPABILITIES;
+export function getCapabilities(resource, permissions = []) {
+    const slugs = CAPABILITY_SLUGS[resource] ?? {};
+    return Object.fromEntries(Object.entries(slugs).map(([capability, slug]) => [capability, permissions.includes(slug)]));
 }
 
+/** { view, add, edit, delete, restore?, review?, distribute? } for the signed-in user on a page. */
 export function usePermissions(resource) {
-    const { user, role: roleFromAuth } = useAuth();
-    const role = roleFromAuth ?? user?.role;
-
-    return useMemo(() => getCapabilities(resource, role), [resource, role]);
+    const permissions = useAuthStore((state) => state.permissions);
+    return useMemo(() => getCapabilities(resource, permissions), [resource, permissions]);
 }
+
+// Last path segment of a sidebar page → the permission it needs (pages not listed, like Settings, always show).
+export const PAGE_PERMISSIONS = {
+    overview: "dashboard.view",
+    analytics: "analytics.view",
+    "farm-maps": "map.view",
+    associations: "associations.view",
+    farmers: "farmers.manage",
+    farms: "farms.view",
+    crops: "crops.view",
+    equipments: "equipments.view",
+    livestocks: "livestocks.view",
+    reports: "reports.view",
+    requests: "requests.view",
+    users: "users.manage",
+    maintenance: "maintenance.manage",
+    roles: "roles.manage",
+};
+
+/** Can a user with these permissions open the page at `to`? */
+export const canOpenPage = (to, permissions = []) => {
+    const needed = PAGE_PERMISSIONS[to.split("/").pop()];
+    return !needed || permissions.includes(needed);
+};

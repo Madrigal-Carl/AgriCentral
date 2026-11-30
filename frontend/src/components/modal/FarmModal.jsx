@@ -28,7 +28,7 @@ import { getCropsByFarmerId } from "@/services/farmer.service";
 import { useAssociations } from "@/hooks/useAssociations";
 import useAuth from "@/hooks/useAuth";
 import { getErrorMessage } from "@/utils/getErrorMessage";
-import { geocodeAddress, reverseGeocode, findByName, MUNICIPALITY_CENTERS } from "@/utils/geocode";
+import { geocodeAddress, reverseGeocode, findByName } from "@/utils/geocode";
 import {
   farmFormSchema,
   farmUpdateSchema,
@@ -152,8 +152,10 @@ export function FarmModal({
   onSave,
 }) {
   const isEdit = mode === "edit";
-  const { role } = useAuth();
+  const { role, association: farAssociation } = useAuth();
   const isFar = role === "far";
+  // A FAR's farms sit in their association's municipality (the backend enforces it too).
+  const lockedMunicipality = isFar ? referenceId(farAssociation?.municipality) || null : null;
   const [farmerCropOpen, setFarmerCropOpen] = useState(false);
   // Farmer-owned crops created in this modal session (not yet on the farm).
   const [createdCrops, setCreatedCrops] = useState([]);
@@ -293,8 +295,17 @@ export function FarmModal({
       latitude: "",
       longitude: "",
       ...normalizedInitial,
+      ...(lockedMunicipality ? { municipality: lockedMunicipality } : {}),
     },
   });
+
+  // The session (with the association) may arrive after the form mounted.
+  useEffect(() => {
+    if (lockedMunicipality && getValues("municipality") !== lockedMunicipality) {
+      setValue("municipality", lockedMunicipality, { shouldValidate: true });
+      setValue("barangay", "");
+    }
+  }, [lockedMunicipality, getValues, setValue]);
 
   const crops = watch("crops") || [];
   const assignedFarmers = watch("assignedFarmers") || [];
@@ -545,24 +556,30 @@ export function FarmModal({
   const addressKey = (m, b, s) => [m ?? "", b ?? "", (s ?? "").trim()].join("|");
   // Last address already shown on the map; starts at the saved one so editing doesn't jump away from the pin.
   const shownAddressRef = useRef(addressKey(normalizedInitial?.municipality, normalizedInitial?.barangay, normalizedInitial?.street));
-  const shownTownRef = useRef(normalizedInitial?.municipality ?? "");
   const pinRequestRef = useRef(0);
   const nameOf = (items, id) => items?.find((item) => item._id === id)?.name;
 
-  // Municipality picked: zoom instantly from known town centers, no network needed.
-  useEffect(() => {
-    if (!municipality || !lookups || municipality === shownTownRef.current) return;
-    shownTownRef.current = municipality;
-    const center = MUNICIPALITY_CENTERS[nameOf(lookups.municipalities, municipality)];
-    if (center) setMapCenter({ ...center, zoom: 13 });
-  }, [municipality, lookups]);
+  // Picked municipality/barangay are shaded on the map (PSGC boundaries). A pick from the selects fits the map
+  // to that area; the saved area and one filled in from a dropped pin don't move the map.
+  const municipalityName = nameOf(lookups?.municipalities, municipality);
+  const barangayName = nameOf(lookups?.barangays, barangay);
+  const areaKey = addressKey(municipality, barangay, "");
+  const initialAreaRef = useRef(isEdit ? addressKey(normalizedInitial?.municipality, normalizedInitial?.barangay, "") : null);
+  const pinAreaRef = useRef(null);
+  const mapHighlight = useMemo(
+    () => (municipalityName
+      ? { municipality: municipalityName, barangay: barangayName, fit: areaKey !== initialAreaRef.current && areaKey !== pinAreaRef.current }
+      : null),
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+    [municipalityName, barangayName],
+  );
 
-  // Barangay picked (immediately) or street typed (debounced): zoom closer via geocoding.
+  // Street typed (debounced): zoom closer via geocoding.
   useEffect(() => {
     const key = addressKey(municipality, barangay, street);
     const brgy = nameOf(lookups?.barangays, barangay);
     const typed = street?.trim();
-    if (!municipality || !lookups || (!brgy && !typed) || key === shownAddressRef.current) return;
+    if (!municipality || !lookups || !typed || key === shownAddressRef.current) return;
     let cancelled = false;
     const timer = setTimeout(async () => {
       shownAddressRef.current = key;
@@ -574,7 +591,7 @@ export function FarmModal({
         if (cancelled) return;
         if (hit) return setMapCenter({ ...hit, zoom: 16 });
       }
-    }, typed ? 600 : 0);
+    }, 600);
     return () => { cancelled = true; clearTimeout(timer); };
   }, [municipality, barangay, street, lookups]);
 
@@ -584,13 +601,14 @@ export function FarmModal({
     if (!address || !lookups || request !== pinRequestRef.current) return;
     const town = findByName(lookups.municipalities, address.town, address.city, address.municipality, address.county);
     if (!town) return; // pin is outside the known municipalities; leave the fields alone
+    if (lockedMunicipality && town._id !== lockedMunicipality) return; // a FAR can't leave their municipality
     const brgy = findByName(
       lookups.barangays?.filter((item) => item.parent === town._id),
       address.village, address.quarter, address.suburb, address.neighbourhood, address.hamlet,
     );
     const road = address.road || getValues("street") || "";
-    shownTownRef.current = town._id;
     shownAddressRef.current = addressKey(town._id, brgy?._id, road);
+    pinAreaRef.current = addressKey(town._id, brgy?._id ?? "", "");
     setValue("municipality", town._id, { shouldValidate: true });
     setValue("barangay", brgy?._id ?? "", { shouldValidate: true });
     setValue("street", road, { shouldValidate: true });
@@ -658,13 +676,13 @@ export function FarmModal({
     >
       <form id="farm-form" onSubmit={handleSubmit(onSubmit)}>
         {submitError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
             {submitError}
           </div>
         )}
 
         <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-          <LocationFields control={control} setValue={setValue} register={register} initial={initial} errors={errors} street />
+          <LocationFields control={control} setValue={setValue} register={register} initial={initial} errors={errors} street lockMunicipality={Boolean(lockedMunicipality)} />
 
           <Field label="Size (hectares)" full error={errors.size?.message}>
             <TextInput
@@ -980,7 +998,7 @@ export function FarmModal({
           )}
 
           <Field label="Geotag Location" full error={locationError}>
-            <LocationPicker value={location} onChange={onLocationChange} center={mapCenter} />
+            <LocationPicker value={location} onChange={onLocationChange} center={mapCenter} highlight={mapHighlight} />
           </Field>
         </div>
       </form>

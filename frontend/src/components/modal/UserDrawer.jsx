@@ -29,6 +29,9 @@ export function UserDrawer({ row, onClose }) {
                   {!row.isVerified && (
                     <StatusPill tone="warning">Pending</StatusPill>
                   )}
+                  {row.emailVerifiedAt === null && (
+                    <StatusPill tone="warning">Email unverified</StatusPill>
+                  )}
                 </div>
               </div>
             </div>
@@ -57,7 +60,13 @@ export function UserDrawer({ row, onClose }) {
           </Section>
 
           <Section icon={Mail} title="Contact">
-            <DefList items={[["Email Address", row.email || "—"]]} />
+            <DefList
+              items={[
+                ["Email Address", row.email || "—"],
+                // Stored as 09XXXXXXXXX; shown the way it's typed: +63 9XXXXXXXXX.
+                ["Contact Number", row.contactNumber ? `+63 ${row.contactNumber.slice(1)}` : "—"],
+              ]}
+            />
           </Section>
 
           <Section icon={ShieldCheck} title="Security">

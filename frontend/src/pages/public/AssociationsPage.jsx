@@ -1,4 +1,6 @@
 import { useState } from "react";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
+import { usePermissions } from "@/constants/permissions";
 import { Plus } from "lucide-react";
 
 import { PageHeader, DataTable, RowActions } from "@/components/public";
@@ -18,8 +20,11 @@ import {
 
 /* ---------------- Page ---------------- */
 export function AssociationsPage() {
+  const can = usePermissions("associations");
   const [search, setSearch] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("associations");
   const limit = 10;
   const [modal, setModal] = useState(null);
   const [drawer, setDrawer] = useState(null);
@@ -29,6 +34,7 @@ export function AssociationsPage() {
   const filters = {
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     ...(search ? { search } : {}),
   };
 
@@ -101,8 +107,10 @@ export function AssociationsPage() {
         }
       />
 
+      {restore.modal}
+
       {isError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {error?.response?.data?.message ||
             error?.message ||
             "Failed to load associations"}
@@ -114,6 +122,12 @@ export function AssociationsPage() {
         search={search}
         onSearchChange={handleSearchChange}
         loading={isLoading}
+        filters={[
+          archiveFilter(archived, (value) => {
+            setPage(1);
+            setArchived(value);
+          }),
+        ]}
         data={rows}
         pagination={
           pagination
@@ -159,6 +173,8 @@ export function AssociationsPage() {
             align: "right",
             cell: (r) => (
               <RowActions
+                archived={archived}
+                onRestore={archived && can.restore ? () => restore.ask(r._id, r.name) : undefined}
                 onView={() => openView(r)}
                 onEdit={() => openEdit(r)}
                 onDelete={() => askDelete(r)}

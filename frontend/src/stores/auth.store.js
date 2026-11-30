@@ -1,3 +1,4 @@
+import { TERMS_REQUIRED_EVENT } from "@/api/axios";
 import { create } from "zustand";
 
 import {
@@ -10,14 +11,23 @@ import { queryClient } from "@/utils/queryClient";
 
 const useAuthStore = create((set, get) => ({
   user: null,
+  // From /auth/me: the permission slugs the user's role holds, a FAR's association, and the terms gate.
+  permissions: [],
+  association: null,
+  mustAcceptTerms: false,
   loading: true,
 
   fetchCurrentUser: async () => {
     try {
       const response = await getMe();
-      set({ user: response.user });
+      set({
+        user: response.user,
+        permissions: response.permissions ?? [],
+        association: response.association ?? null,
+        mustAcceptTerms: Boolean(response.mustAcceptTerms),
+      });
     } catch {
-      set({ user: null });
+      set({ user: null, permissions: [], association: null, mustAcceptTerms: false });
     } finally {
       set({ loading: false });
     }
@@ -26,6 +36,7 @@ const useAuthStore = create((set, get) => ({
   login: async (credentials) => {
     const response = await loginUser(credentials);
     set({ user: response.user });
+    await get().fetchCurrentUser(); // the full session: permissions, association
     return response;
   },
 
@@ -36,7 +47,7 @@ const useAuthStore = create((set, get) => ({
 
   logout: async () => {
     await logoutUser();
-    set({ user: null });
+    set({ user: null, permissions: [], association: null, mustAcceptTerms: false });
     queryClient.clear();
   },
 
@@ -51,5 +62,10 @@ const useAuthStore = create((set, get) => ({
     return email ? email.charAt(0).toUpperCase() : "";
   },
 }));
+
+// A request refused for unaccepted terms (e.g. the terms changed mid-session) brings the terms back up.
+window.addEventListener(TERMS_REQUIRED_EVENT, () => {
+  if (useAuthStore.getState().user) useAuthStore.setState({ mustAcceptTerms: true });
+});
 
 export default useAuthStore;

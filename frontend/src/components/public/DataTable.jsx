@@ -2,6 +2,7 @@ import { ChevronDown, ChevronUp, Search } from "lucide-react";
 import { useState, useEffect, useMemo } from "react";
 import { Pagination } from "./";
 import { Select } from "@/components/ui";
+import { useT } from "@/i18n";
 
 export function DataTable({
   columns,
@@ -16,6 +17,7 @@ export function DataTable({
   loading = false,
   rightAction,
 }) {
+  const t = useT();
   const [query, setQuery] = useState("");
   const [filterValues, setFilterValues] = useState(() =>
     Object.fromEntries(filters.map((f) => [f.key, "all"])),
@@ -77,7 +79,7 @@ export function DataTable({
           <input
             value={search}
             onChange={(e) => onSearchChange?.(e.target.value)}
-            placeholder={searchPlaceholder}
+            placeholder={t(searchPlaceholder)}
             className="w-full border border-border bg-surface py-2.5 pl-9 pr-3 text-sm text-foreground outline-none placeholder:text-secondary focus:border-foreground"
           />
         </div>
@@ -87,7 +89,7 @@ export function DataTable({
             value={f.value || "all"}
             onChange={(v) => f.onChange?.(v === "all" ? "" : v)}
             options={[
-              { value: "all", label: f.allLabel ?? `All ${f.label}` },
+              { value: "all", label: f.allLabel ?? t(`All ${f.label}`) },
               ...f.options,
             ]}
           />
@@ -105,7 +107,7 @@ export function DataTable({
                   key={c.key}
                   className={`label-eyebrow !text-[10px] px-4 py-3 text-left ${c.align === "right" ? "text-right" : ""}`}
                 >
-                  {c.header}
+                  {t(c.header)}
                 </th>
               ))}
             </tr>
@@ -129,10 +131,10 @@ export function DataTable({
                       <Search className="h-5 w-5 text-secondary" />
                     </div>
                     <div className="font-display text-base text-foreground">
-                      {emptyTitle}
+                      {t(emptyTitle)}
                     </div>
                     <div className="mt-1 text-sm text-secondary">
-                      {emptyDescription}
+                      {t(emptyDescription)}
                     </div>
                   </div>
                 </td>

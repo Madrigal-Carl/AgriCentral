@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRestore } from "@/hooks/useRestore";
 import { Plus } from "lucide-react";
 
 import {
@@ -23,9 +24,11 @@ import useAuth from "@/hooks/useAuth";
 import { useViewRecord, firstListRow } from "@/hooks/useViewRecord";
 import { getFarmers } from "@/services/farmer.service";
 
+// One Status filter: the farmer's own status, or archived records (which can be restored).
 const STATUS_OPTIONS = [
   { value: "active", label: "Active" },
   { value: "inactive", label: "Inactive" },
+  { value: "archived", label: "Archived" },
 ];
 
 const blankForm = {
@@ -58,11 +61,14 @@ export function FarmersPage() {
   const [search, setSearch] = useState("");
   const [status, setStatus] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("farmers");
   const limit = 10;
 
   const filters = {
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     ...(status ? { status } : {}),
     ...(search ? { search } : {}),
     ...(role !== "far" && associationId ? { associationId } : {}),
@@ -154,8 +160,10 @@ export function FarmersPage() {
         }
       />
 
+      {restore.modal}
+
       {isError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {error?.response?.data?.message ||
             error?.message ||
             "Failed to load farmers"}
@@ -183,10 +191,11 @@ export function FarmersPage() {
             key: "status",
             label: "Status",
             options: STATUS_OPTIONS,
-            value: status,
+            value: archived ? "archived" : status,
             onChange: (v) => {
               setPage(1);
-              setStatus(v);
+              setArchived(v === "archived");
+              setStatus(v === "archived" ? "" : v);
             },
           },
         ]}
@@ -259,6 +268,8 @@ export function FarmersPage() {
             align: "right",
             cell: (r) => (
               <RowActions
+                archived={archived}
+                onRestore={archived && can.restore ? () => restore.ask(r._id, r.fullName) : undefined}
                 onView={() => openView(r)}
                 onEdit={can.edit ? () => openEdit(r) : undefined}
                 onDelete={can.delete ? () => askDelete(r) : undefined}

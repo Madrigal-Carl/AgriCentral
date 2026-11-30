@@ -1,9 +1,12 @@
+import { translateChildren, useT } from "@/i18n";
+
 export function Button({
-  variant = "primary",
+  variant = "accent", // highlighted actions are green everywhere
   className = "",
   children,
   ...rest
 }) {
+  const t = useT();
   const styles = {
     primary: "bg-primary text-primary-foreground hover:bg-primary/90",
     accent: "bg-accent text-accent-foreground hover:bg-accent/90",
@@ -16,7 +19,7 @@ export function Button({
       className={`inline-flex items-center gap-2 px-4 py-2.5 text-sm rounded-lg font-semibold transition-colors disabled:opacity-50 ${styles[variant]} ${className}`}
       {...rest}
     >
-      {children}
+      {translateChildren(t, children)}
     </button>
   );
 }

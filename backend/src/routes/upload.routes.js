@@ -1,10 +1,11 @@
 import express from "express";
 import { getUploadSignature } from "../controllers/upload.controller.js";
-import { validateUploadSignature } from "../validators/upload.validator.js";
+import { uploadSignatureSchema } from "../schemas/upload.schema.js";
 import { authenticated } from "../middlewares/auth.middleware.js";
+import { validate } from "../middlewares/validate.js";
 
 const router = express.Router();
 
-router.post("/signature", authenticated, validateUploadSignature, getUploadSignature);
+router.post("/signature", authenticated, validate({ body: uploadSignatureSchema }), getUploadSignature);
 
 export default router;

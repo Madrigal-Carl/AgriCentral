@@ -339,8 +339,8 @@ export const getCropsByFarmerId = async (farmerId) => {
     return crops;
 };
 
-export const getFarmers = async ({ id, status, search, associationId, all, page, limit, includeDeleted = false }) => {
-    const filter = includeDeleted ? {} : { deletedAt: null };
+export const getFarmers = async ({ id, status, search, associationId, all, page, limit, archived = false }) => {
+    const filter = { deletedAt: archived ? { $ne: null } : null };
     if (id) filter._id = id;
     if (status) filter.status = status;
     if (associationId) filter.association = associationId;

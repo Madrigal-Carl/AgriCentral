@@ -217,7 +217,7 @@ export function FarmDrawer({ row, onClose }) {
 
           <Section icon={MapPin} title="Geotag Location">
             {location ? (
-              <LocationMap location={location} />
+              <LocationMap location={location} highlight={row.municipality?.name ? { municipality: row.municipality.name, barangay: row.barangay?.name } : null} />
             ) : (
               <div className="text-sm text-secondary">No location pinned.</div>
             )}

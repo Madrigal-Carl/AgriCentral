@@ -2,6 +2,7 @@ import {
     createFarmer,
     updateFarmer,
     deleteFarmer,
+    restoreFarmer,
     getFarmers,
     getFarmersByAssociationId,
     getCropsByFarmerId,
@@ -60,5 +61,13 @@ export const getFarmersHandler = asyncHandler(async (req, res) => {
         message: "Farmers fetched successfully",
         farmers,
         pagination,
+    });
+});
+export const restoreFarmerHandler = asyncHandler(async (req, res) => {
+    const farmer = await restoreFarmer(req.params.id);
+
+    return res.status(200).json({
+        message: "Farmer restored successfully",
+        farmer,
     });
 });

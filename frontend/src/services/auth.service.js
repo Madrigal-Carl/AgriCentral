@@ -41,3 +41,10 @@ export async function resetPassword(data) {
 
     return response.data;
 }
+
+// The token from the emailed verification link (/verify-email?token=...).
+export async function verifyEmail(token) {
+    const response = await api.post("/auth/email/verify", { token });
+
+    return response.data;
+}

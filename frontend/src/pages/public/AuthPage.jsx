@@ -10,6 +10,10 @@ import farmAsset from "@/assets/images/farm.jpg";
 import { registerSchema, loginSchema } from "@/schemas/auth.schema";
 import useAuth from "@/hooks/useAuth";
 import { ForgotPasswordFlow } from "@/components/auth/ForgotPasswordFlow";
+import { PhoneInput } from "@/components/ui/PhoneInput";
+import { TermsModal } from "@/components/legal/TermsModal";
+import { applyServerErrors } from "@/utils/getErrorMessage";
+import { useT } from "@/i18n";
 import {
   inputClass,
   labelClass,
@@ -75,7 +79,10 @@ export function AuthPage() {
   const [info, setInfo] = useState(null);
   const [success, setSuccess] = useState(null);
   const [showPassword, setShowPassword] = useState(false);
+  const [showConfirmPassword, setShowConfirmPassword] = useState(false);
+  const [termsTab, setTermsTab] = useState(null); // which tab TermsModal opens on, or null
   const { login, register: registerUser } = useAuth();
+  const t = useT();
 
   const {
     register,
@@ -83,9 +90,11 @@ export function AuthPage() {
     formState: { errors, isSubmitting },
     reset,
     getValues,
+    setValue,
+    setError,
   } = useForm({
     resolver: zodResolver(mode === "signup" ? registerSchema : loginSchema),
-    defaultValues: { fullname: "", email: "", password: "", rememberMe: false },
+    defaultValues: { fullname: "", email: "", contactNumber: "", password: "", confirmPassword: "", acceptTerms: false, rememberMe: false },
   });
 
   function switchMode(nextMode) {
@@ -93,6 +102,7 @@ export function AuthPage() {
     setInfo(null);
     setSuccess(null);
     setShowPassword(false);
+    setShowConfirmPassword(false);
     reset();
   }
 
@@ -108,11 +118,12 @@ export function AuthPage() {
       if (mode === "signup") {
         await registerUser(values);
         switchMode("signin");
-        setInfo("Account created. You can now sign in.");
+        setSuccess("Account created. Check your email and open the verification link before signing in.");
       } else {
         await login(values);
       }
     } catch (err) {
+      if (mode === "signup" && applyServerErrors(err, setError)) return;
       setInfo(
         err?.response?.data?.message ??
           (mode === "signup"
@@ -175,7 +186,7 @@ export function AuthPage() {
           </h1>
           <p className={descriptionClass}>
             {mode === "signin"
-              ? "Access your operational dashboard and field data."
+              ? "Manage your farms, resources, and reports in one place."
               : "Get started managing farms, livestock, and resources."}
           </p>
 
@@ -223,9 +234,28 @@ export function AuthPage() {
               )}
             </div>
 
+            {mode === "signup" && (
+              <div className="flex flex-col gap-1.5">
+                <label htmlFor="contactNumber" className={labelClass}>
+                  {t("Contact Number")}
+                </label>
+                <PhoneInput
+                  id="contactNumber"
+                  invalid={Boolean(errors.contactNumber)}
+                  {...register("contactNumber")}
+                  className="rounded-[5px] !border-[#cfe0d5] !bg-white [&_input]:!text-[#0F3D2E] [&>span]:!bg-[#F1F8F3] [&>span]:!text-[#4c5a54]"
+                />
+                {errors.contactNumber && (
+                  <p className="text-[12px] text-red-600">
+                    {errors.contactNumber.message}
+                  </p>
+                )}
+              </div>
+            )}
+
             <div className="flex flex-col gap-1.5">
               <label htmlFor="password" className={labelClass}>
-                Password
+                {t("Password")}
               </label>
               <div className="relative">
                 <input
@@ -256,6 +286,64 @@ export function AuthPage() {
                 <p className="text-[12px] text-red-600">
                   {errors.password.message}
                 </p>
+              )}
+              {mode === "signup" && (
+                <div className="mt-3 flex flex-col gap-1.5">
+                  <label htmlFor="confirmPassword" className={labelClass}>
+                    {t("Confirm Password")}
+                  </label>
+                  <div className="relative">
+                    <input
+                      id="confirmPassword"
+                      type={showConfirmPassword ? "text" : "password"}
+                      autoComplete="new-password"
+                      {...register("confirmPassword")}
+                      className={`w-full pr-10 ${inputClass}`}
+                      placeholder="••••••••"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => setShowConfirmPassword((v) => !v)}
+                      className="absolute inset-y-0 right-0 flex items-center px-3 text-[#6b7a73] transition-colors hover:text-[#00A36C]"
+                      aria-label={showConfirmPassword ? "Hide confirm password" : "Show confirm password"}
+                      tabIndex={-1}
+                    >
+                      {showConfirmPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
+                    </button>
+                  </div>
+                  {errors.confirmPassword && (
+                    <p className="text-[12px] text-red-600">
+                      {errors.confirmPassword.message}
+                    </p>
+                  )}
+                </div>
+              )}
+              {mode === "signup" && (
+                <div className="mt-3 flex flex-col gap-1">
+                  <div className="flex items-start gap-2 text-[13px] text-[#3F4B46]">
+                    <input
+                      id="acceptTerms"
+                      type="checkbox"
+                      {...register("acceptTerms")}
+                      className="mt-0.5 h-4 w-4 shrink-0 rounded-[3px] border-[#cfe0d5] accent-[#00A36C]"
+                    />
+                    <span>
+                      <label htmlFor="acceptTerms" className="cursor-pointer">{t("I agree to AgriCentral’s")}</label>{" "}
+                      <button type="button" onClick={() => setTermsTab("terms")} className="font-medium text-[#00A36C] hover:underline">
+                        {t("Terms and Conditions")}
+                      </button>{" "}
+                      {t("and")}{" "}
+                      <button type="button" onClick={() => setTermsTab("privacy")} className="font-medium text-[#00A36C] hover:underline">
+                        {t("Privacy Policy")}
+                      </button>
+                    </span>
+                  </div>
+                  {errors.acceptTerms && (
+                    <p className="text-[12px] text-red-600">
+                      {errors.acceptTerms.message}
+                    </p>
+                  )}
+                </div>
               )}
               {mode === "signin" && (
                 <div className="mt-1 flex flex-wrap items-center justify-between gap-2 text-[13px]">
@@ -338,6 +426,18 @@ export function AuthPage() {
           </>
           )}
         </div>
+
+        {termsTab && (
+          <TermsModal
+            key={termsTab}
+            tab={termsTab}
+            onClose={() => setTermsTab(null)}
+            onAgree={() => {
+              setValue("acceptTerms", true, { shouldValidate: true });
+              setTermsTab(null);
+            }}
+          />
+        )}
 
         <div className="mt-5 text-center">
           <Link

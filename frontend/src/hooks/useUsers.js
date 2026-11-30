@@ -4,6 +4,7 @@ import {
     createUser,
     updateUser,
     deleteUser,
+    denyUser,
 } from "@/services/user.service";
 
 /* ---------------- Query Keys ---------------- */
@@ -55,14 +56,15 @@ export function useUpdateUser(options = {}) {
     });
 }
 
-export function useDeleteUser(options = {}) {
+export function useDeleteUser(options = {}, { deny = false } = {}) {
     const queryClient = useQueryClient();
 
     return useMutation({
-        mutationFn: (id) => deleteUser(id),
+        // Deny takes { id, reason } (the reason is emailed); archive takes the id.
+        mutationFn: (variables) => (deny ? denyUser(variables.id, variables.reason) : deleteUser(variables)),
         onSuccess: (data, variables, context) => {
             queryClient.invalidateQueries({ queryKey: userKeys.lists() });
-            queryClient.removeQueries({ queryKey: userKeys.detail(variables) });
+            queryClient.removeQueries({ queryKey: userKeys.detail(deny ? variables.id : variables) });
             options.onSuccess?.(data, variables, context);
         },
         onError: options.onError,

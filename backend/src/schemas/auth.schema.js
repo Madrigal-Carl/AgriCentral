@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneRule } from "./rules.js";
 
 const emailSchema = z
   .string({
@@ -13,17 +14,25 @@ const passwordSchema = z
   .min(6, "Password must be at least 6 characters")
   .max(100, "Password must not exceed 100 characters");
 
-export const registerSchema = z.object({
-  fullname: z
-    .string({
-      required_error: "Full name is required",
-    })
-    .trim()
-    .min(2, "Full name must be at least 2 characters")
-    .max(100, "Full name must not exceed 100 characters"),
-  email: emailSchema,
-  password: passwordSchema,
-});
+export const registerSchema = z
+  .object({
+    fullname: z
+      .string({
+        required_error: "Full name is required",
+      })
+      .trim()
+      .min(2, "Full name must be at least 2 characters")
+      .max(100, "Full name must not exceed 100 characters"),
+    email: emailSchema,
+    contactNumber: phoneRule,
+    password: passwordSchema,
+    confirmPassword: z.string("Please confirm your password"),
+    acceptTerms: z.literal(true, "Please agree to the Terms and Conditions to create your account."),
+  })
+  .refine((data) => data.password === data.confirmPassword, {
+    message: "Passwords do not match",
+    path: ["confirmPassword"],
+  });
 
 export const loginSchema = z.object({
   email: emailSchema,
@@ -72,3 +81,8 @@ export const resetPasswordSchema = z
     message: "Passwords do not match",
     path: ["confirmPassword"],
   });
+
+// The token from an emailed verification link (32 random bytes, hex).
+export const verifyEmailSchema = z.object({
+    token: z.string("Verification link is incomplete").regex(/^[a-f0-9]{64}$/, "Verification link is invalid"),
+});

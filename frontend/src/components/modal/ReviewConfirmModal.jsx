@@ -102,7 +102,7 @@ export function ReviewConfirmModal({ row, action, onCancel, onConfirm, busy, sub
           </div>
         )}
 
-        {submitError && <p className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">{submitError}</p>}
+        {submitError && <p className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">{submitError}</p>}
         <div className="flex items-center justify-center gap-2">
           <Button variant="outline" onClick={onCancel} disabled={busy}>
             Cancel

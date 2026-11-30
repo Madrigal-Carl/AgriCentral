@@ -1,4 +1,6 @@
+import { archivedQuery } from "./common.schema.js";
 import { z } from "zod";
+import { phoneRule } from "./rules.js";
 
 const ROLES = ["far", "aew", "coordinator", "governor", "head", "admin"];
 
@@ -17,6 +19,7 @@ export const createUserSchema = z.object({
     password: z
         .string({ required_error: "Password is required" })
         .min(6, "Password must be at least 6 characters"),
+    contactNumber: phoneRule,
     role: z.enum(ROLES).optional().default("far"),
     isVerified: z.boolean().optional(),
     association: z
@@ -53,6 +56,9 @@ export const updateUserSchema = z
             .string()
             .min(6, "Password must be at least 6 characters")
             .optional(),
+        // Required when users change their own password (checked in updateUser).
+        currentPassword: z.string().optional(),
+        contactNumber: phoneRule.optional(),
         role: z.enum(ROLES).optional(), // no default here
         isVerified: z.boolean().optional(),
         association: z
@@ -68,7 +74,18 @@ export const userIdParamSchema = z.object({
     id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid user id"),
 });
 
+// Denying a FAR sign-up: the reason is emailed to them.
+export const denyUserSchema = z.object({
+    reason: z
+        .string("Enter the reason for denial")
+        .trim()
+        .min(5, "Reason must be at least 5 characters")
+        .max(500, "Reason must not exceed 500 characters"),
+});
+
 export const getUsersQuerySchema = z.object({
+    archived: archivedQuery,
+    id: z.string().regex(/^[0-9a-fA-F]{24}$/, "Invalid user id").optional(), // notification links (?view=)
     role: z.enum(ROLES).optional(),
     search: z.string().trim().min(1).max(100).optional(),
     all: z

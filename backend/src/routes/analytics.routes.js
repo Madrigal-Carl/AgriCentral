@@ -7,19 +7,21 @@ import {
     exportAnalyticsExcelHandler,
 } from "../controllers/analytics.controller.js";
 import {
-    validateGetAnalyticsQuery,
-    validateExportAnalyticsPdfQuery,
-    validateExportAnalyticsExcelQuery,
-    validateGetAnalyticsFarmersQuery,
-} from "../validators/analytics.validator.js";
-import { authenticated, allowRoles, scopeByAssociationId } from "../middlewares/auth.middleware.js";
+    getAnalyticsQuerySchema,
+    exportAnalyticsPdfQuerySchema,
+    exportAnalyticsExcelQuerySchema,
+    getAnalyticsFarmersQuerySchema,
+} from "../schemas/analytics.schema.js";
+import { authenticated, scopeByAssociationId } from "../middlewares/auth.middleware.js";
+import { can } from "../middlewares/permission.middleware.js";
+import { validate } from "../middlewares/validate.js";
 
 const router = express.Router();
 
-router.get("/", authenticated, allowRoles("coordinator", "governor", "head"), validateGetAnalyticsQuery, getAnalyticsHandler);
-router.get("/farmers", authenticated, allowRoles("coordinator", "governor", "head"), validateGetAnalyticsFarmersQuery, getAnalyticsFarmersHandler);
-router.get("/overview", authenticated, allowRoles("far", "aew", "coordinator", "governor", "head", "admin"), scopeByAssociationId, getOverviewHandler);
-router.get("/export-pdf", authenticated, allowRoles("coordinator", "governor", "head"), validateExportAnalyticsPdfQuery, exportAnalyticsPdfHandler);
-router.get("/export-excel", authenticated, allowRoles("coordinator", "governor", "head"), validateExportAnalyticsExcelQuery, exportAnalyticsExcelHandler);
+router.get("/overview", authenticated, can("dashboard.view"), scopeByAssociationId, getOverviewHandler);
+router.get("/", authenticated, can("analytics.view"), validate({ query: getAnalyticsQuerySchema }), getAnalyticsHandler);
+router.get("/farmers", authenticated, can("analytics.view"), validate({ query: getAnalyticsFarmersQuerySchema }), getAnalyticsFarmersHandler);
+router.get("/export-pdf", authenticated, can("analytics.view"), validate({ query: exportAnalyticsPdfQuerySchema }), exportAnalyticsPdfHandler);
+router.get("/export-excel", authenticated, can("analytics.view"), validate({ query: exportAnalyticsExcelQuerySchema }), exportAnalyticsExcelHandler);
 
 export default router;

@@ -1,4 +1,5 @@
 import { z } from "zod";
+import { phoneRule } from "./rules";
 
 export const ROLES = ["far", "aew", "coordinator", "governor", "head", "admin"];
 
@@ -13,6 +14,7 @@ const baseUserFormSchema = z.object({
         .trim()
         .toLowerCase()
         .email("Invalid email format"),
+    contactNumber: phoneRule,
     role: z.enum(ROLES, { required_error: "Role is required" }).default("far"),
     // Backend sends null when there's no association (see formatUser),
     // and the form can also start with "" — accept all three "empty"
@@ -40,6 +42,8 @@ export const userFormSchema = baseUserFormSchema.superRefine((data, ctx) => {
 export const userUpdateSchema = baseUserFormSchema
     .extend({
         password: z.string().min(6, "Password must be at least 6 characters").optional(),
+        // Older accounts may have no number yet; empty leaves it unchanged.
+        contactNumber: z.preprocess((v) => (v === "" ? undefined : v), phoneRule.optional()),
     })
     .partial()
     .superRefine((data, ctx) => {

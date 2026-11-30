@@ -9,6 +9,9 @@ import {
 
 const useAuth = () => {
     const user = useAuthStore((state) => state.user);
+    const permissions = useAuthStore((state) => state.permissions);
+    const association = useAuthStore((state) => state.association);
+    const mustAcceptTerms = useAuthStore((state) => state.mustAcceptTerms);
     const loading = useAuthStore((state) => state.loading);
     const fetchCurrentUser = useAuthStore((state) => state.fetchCurrentUser);
     const login = useAuthStore((state) => state.login);
@@ -25,6 +28,9 @@ const useAuth = () => {
         loading,
         isAuthenticated: !!user,
         role: user?.role ?? null,
+        permissions,
+        association,
+        mustAcceptTerms,
         initial: getInitial(),
         login,
         register,

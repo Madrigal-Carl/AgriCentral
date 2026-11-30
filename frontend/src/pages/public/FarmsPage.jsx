@@ -1,4 +1,5 @@
 import { useState } from "react";
+import { useRestore, archiveFilter } from "@/hooks/useRestore";
 import { Plus } from "lucide-react";
 
 import { PageHeader, DataTable, RowActions } from "@/components/public";
@@ -47,11 +48,14 @@ export function FarmsPage() {
   const [search, setSearch] = useState("");
   const [crop, setCrop] = useState("");
   const [page, setPage] = useState(1);
+  const [archived, setArchived] = useState(false);
+  const restore = useRestore("farms", { alsoInvalidate: ["crops"] });
   const limit = 10;
 
   const filters = {
     page,
     limit,
+    ...(archived ? { archived: true } : {}),
     ...(search ? { search } : {}),
     ...(crop ? { crop } : {}),
   };
@@ -186,8 +190,10 @@ export function FarmsPage() {
         }
       />
 
+      {restore.modal}
+
       {isError && (
-        <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+        <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
           {error?.response?.data?.message ||
             error?.message ||
             "Failed to load farms"}
@@ -204,6 +210,10 @@ export function FarmsPage() {
         loading={isLoading}
         data={rows}
         filters={[
+          archiveFilter(archived, (value) => {
+            setPage(1);
+            setArchived(value);
+          }),
           {
             key: "crop",
             label: "Crop",
@@ -260,6 +270,8 @@ export function FarmsPage() {
             align: "right",
             cell: (r) => (
               <RowActions
+                archived={archived}
+                onRestore={archived && can.restore ? () => restore.ask(r._id, r.tag) : undefined}
                 onView={() => openView(r)}
                 onEdit={can.edit ? () => openEdit(r) : undefined}
                 onDelete={can.delete ? () => askDelete(r) : undefined}

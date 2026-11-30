@@ -1,6 +1,6 @@
 import { useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
-import { Bell, ChevronDown, LogOut, Menu, Settings, User } from "lucide-react";
+import { Bell, ChevronDown, Languages, LogOut, Menu, Moon, Settings, Sun } from "lucide-react";
 
 import { useCrumbs } from "@/utils/useCrumbs";
 import useAuth from "@/hooks/useAuth";
@@ -13,6 +13,46 @@ import {
 import { notificationLink } from "@/utils/notificationLink";
 import { fmtRelativeTime } from "@/utils/format";
 import { Button } from "@/components/ui";
+import { ROLE_ROUTES } from "@/constants/routes";
+import { resolveRoleKey } from "@/constants/navigation";
+import { useThemeStore } from "@/theme";
+import { useLanguageStore, useT } from "@/i18n";
+
+// Header toggles: light/dark and English/Tagalog (both remembered on this device).
+function ThemeToggle() {
+  const t = useT();
+  const { theme, setTheme } = useThemeStore();
+  const dark = theme === "dark";
+  return (
+    <button
+      type="button"
+      onClick={() => setTheme(dark ? "light" : "dark")}
+      className="grid h-10 w-10 place-items-center text-secondary hover:bg-muted hover:text-foreground"
+      aria-label={dark ? t("Switch to light mode") : t("Switch to dark mode")}
+      title={dark ? t("Switch to light mode") : t("Switch to dark mode")}
+    >
+      {dark ? <Sun className="h-5 w-5" /> : <Moon className="h-5 w-5" />}
+    </button>
+  );
+}
+
+function LanguageToggle() {
+  const t = useT();
+  const { language, setLanguage } = useLanguageStore();
+  const next = language === "tl" ? "en" : "tl";
+  return (
+    <button
+      type="button"
+      onClick={() => setLanguage(next)}
+      className="flex h-10 items-center gap-1.5 px-2 text-xs font-semibold uppercase text-secondary hover:bg-muted hover:text-foreground"
+      aria-label={t("Change language")}
+      title={next === "tl" ? "Tagalog" : "English"}
+    >
+      <Languages className="h-4 w-4" />
+      {language === "tl" ? "TL" : "EN"}
+    </button>
+  );
+}
 
 const BELL_LIST_LIMIT = 20;
 const formatBadge = (count) => (count > 99 ? "99+" : String(count));
@@ -163,8 +203,13 @@ function LogoutConfirmModal({ onCancel, onConfirm }) {
 
 export function Navbar({ onMenu }) {
   const crumb = useCrumbs();
-  const { user, initial, logout } = useAuth();
+  const { user, initial, logout, association } = useAuth();
+  const t = useT();
   const navigate = useNavigate();
+  const overview = ROLE_ROUTES[resolveRoleKey(user?.role)];
+  const settingsPath = overview && `${overview.slice(0, overview.lastIndexOf("/"))}/settings`;
+  // Only the avatar shows in the bar; the dropdown names "Full name - Association".
+  const menuName = [user?.fullname || user?.email, association?.name].filter(Boolean).join(" - ");
   const [open, setOpen] = useState(false);
   const [showLogoutConfirm, setShowLogoutConfirm] = useState(false);
   const ref = useRef(null);
@@ -205,22 +250,27 @@ export function Navbar({ onMenu }) {
           <span className="hidden text-secondary sm:inline">/</span>
           {crumb.group && (
             <>
-              <span className="text-secondary">{crumb.group}</span>
-              <span className="text-secondary">/</span>
+              <span className="hidden whitespace-nowrap text-secondary sm:inline">{t(crumb.group)}</span>
+              <span className="hidden text-secondary sm:inline">/</span>
             </>
           )}
           <span className="truncate font-semibold text-foreground">
-            {crumb.label}
+            {t(crumb.label)}
           </span>
         </nav>
       </div>
 
-      <div className="flex items-center gap-2">
+      <div className="flex items-center gap-1 sm:gap-2">
+        <LanguageToggle />
+        <ThemeToggle />
         <NotificationBell user={user} />
         <div className="relative" ref={ref}>
           <button
             onClick={() => setOpen((o) => !o)}
-            className="flex items-center gap-2 py-1.5 pl-1 pr-2 hover:bg-muted"
+            aria-label={t("Account menu")}
+            aria-expanded={open}
+            title={menuName}
+            className="flex items-center gap-1 rounded-full py-1 pl-1 pr-1.5 hover:bg-muted"
           >
             <div className="grid h-8 w-8 place-items-center bg-accent-soft rounded-full font-display text-xs text-accent">
               {initial}
@@ -228,32 +278,35 @@ export function Navbar({ onMenu }) {
             <ChevronDown className="h-4 w-4 text-secondary" />
           </button>
           {open && (
-            <div className="absolute right-0 top-full mt-2 w-56 border border-border bg-surface shadow-lg">
+            <div className="absolute right-0 top-full mt-2 w-64 border border-border bg-surface shadow-lg">
               <div className="border-b border-border px-4 py-3">
-                <div className="text-sm font-semibold text-foreground">
-                  {user?.fullname}
+                <div className="break-words text-sm font-semibold text-foreground">
+                  {menuName}
                 </div>
                 <div className="text-xs text-secondary">{user?.email}</div>
               </div>
               <ul className="py-1">
-                {[
-                  { icon: User, label: "Profile" },
-                  { icon: Settings, label: "Account Settings" },
-                ].map((i) => (
-                  <li key={i.label}>
-                    <button className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-muted">
-                      <i.icon className="h-4 w-4 text-secondary" />
-                      {i.label}
+                {settingsPath && (
+                  <li>
+                    <button
+                      onClick={() => {
+                        setOpen(false);
+                        navigate(settingsPath);
+                      }}
+                      className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-muted"
+                    >
+                      <Settings className="h-4 w-4 text-secondary" />
+                      {t("Settings")}
                     </button>
                   </li>
-                ))}
+                )}
                 <li className="border-t border-border">
                   <button
                     onClick={handleLogoutClick}
                     className="flex w-full items-center gap-2.5 px-4 py-2 text-sm text-foreground hover:bg-muted"
                   >
                     <LogOut className="h-4 w-4 text-secondary" />
-                    Logout
+                    {t("Logout")}
                   </button>
                 </li>
               </ul>

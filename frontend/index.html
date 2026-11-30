@@ -23,6 +23,16 @@
       />
     </noscript>
     <title>AgriCentral</title>
+    <script>
+      // Dashboard URLs get the saved theme before first paint (src/theme/index.js keeps it in sync).
+      // The landing and auth pages are always light.
+      try {
+        var t = localStorage.getItem("agricentral.theme");
+        var dashboard = /^\/(admin|far|aew|coordinator|governor|head)(\/|$)/.test(location.pathname);
+        if (dashboard && (t === "dark" || (!t && matchMedia("(prefers-color-scheme: dark)").matches))) document.documentElement.classList.add("dark");
+        if (localStorage.getItem("agricentral.language") === "tl") document.documentElement.lang = "tl";
+      } catch (e) {}
+    </script>
   </head>
   <body>
     <div id="root"></div>

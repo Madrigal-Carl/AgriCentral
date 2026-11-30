@@ -12,6 +12,7 @@ import {
 import { GENDER_OPTIONS, POSITION_OPTIONS } from "@/constants/data";
 import { FileUploader } from "@/components/public";
 import { ModalShell } from "./ModalShell";
+import { latestBirthDate } from "@/schemas/rules";
 import {
   createFarmerFormSchema,
   createFarmerUpdateSchema,
@@ -223,7 +224,7 @@ export function FarmerModal({ mode, initial, onClose, onSave }) {
     >
       <form id="farmer-form" onSubmit={handleSubmit(onSubmit)}>
         {submitError && (
-          <div className="mb-4 rounded-md bg-red-50 px-3 py-2 text-sm text-red-600">
+          <div className="mb-4 rounded-md bg-red-50 dark:bg-danger-10 px-3 py-2 text-sm text-red-600 dark:text-danger">
             {submitError}
           </div>
         )}
@@ -279,7 +280,7 @@ export function FarmerModal({ mode, initial, onClose, onSave }) {
           </Field>
 
           <Field label="Birth Date" error={errors.dob?.message}>
-            <TextInput type="date" {...register("dob")} />
+            <TextInput type="date" max={latestBirthDate()} {...register("dob")} />
           </Field>
 
           <LocationFields control={control} setValue={setValue} register={register} initial={initial} errors={errors} street />

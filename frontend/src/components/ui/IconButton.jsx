@@ -1,7 +1,7 @@
 export function IconButton({ icon: Icon, label, tone = "default", onClick }) {
   const tones = {
     default: "text-secondary hover:bg-muted hover:text-foreground",
-    danger: "text-secondary hover:bg-[#ffecec] hover:text-red-500",
+    danger: "text-secondary hover:bg-[#ffecec] dark:hover:bg-danger-10 hover:text-red-500",
   };
   return (
     <button

@@ -45,7 +45,7 @@ export default defineConfig({
             },
             {
               name: "vendor-map",
-              test: /node_modules[\\/](leaflet|react-leaflet)[\\/]/,
+              test: /node_modules[\\/](mapbox-gl|react-map-gl|@vis\.gl)[\\/]/,
               priority: 20,
             },
             {

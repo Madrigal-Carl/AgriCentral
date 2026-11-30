@@ -19,3 +19,9 @@ export async function deleteUser(id) {
     const response = await api.delete(`/users/${id}`);
     return response.data;
 }
+
+/** Deny a pending FAR sign-up (removed for good, so the email can register again). */
+export async function denyUser(id, reason) {
+    const response = await api.post(`/users/${id}/deny`, { reason });
+    return response.data;
+}
