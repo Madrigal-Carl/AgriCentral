@@ -52,7 +52,7 @@ export const authenticated = async (req, res, next) => {
     res.cookie("accessToken", newAccessToken, {
       httpOnly: true,
       secure: isProduction,
-      sameSite: "strict",
+      sameSite: isProduction ? "none" : "lax", // same as sendTokenCookies; "strict" is dropped cross-site
       maxAge: 15 * 60 * 1000,
     });
 
